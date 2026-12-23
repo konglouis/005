@@ -11672,6 +11672,8 @@ window.__CCNA_START_APP__ = function () {
           modeKey: mode,
           modeLabel: "🎯 錯題分批 · " + modeLbl,
           scopeLabel: scopeLabel + " (" + res.cards.length + " 題)",
+          scopeMode: opts.scopeMode || "ALL_ACTIVE",
+          batchCount: mode === "ALL" ? 0 : rawCnt,
           originTab: "wrong",
           cardIds: res.cards.map(function (x) { return x.id; }),
           totalCards: res.cards.length,
@@ -11865,6 +11867,58 @@ window.__CCNA_START_APP__ = function () {
       modalEl.classList.add("open");
       updateBodyModalLock();
     }
+
+    window.__CCNA_WB_API__ = {
+      getWrongPoolStatus: function (excludeIds) {
+        var active = getLibraryCards(getAllCards()).filter(function (c) { return isActiveWrong(c.id); });
+        var rot = loadWbRot();
+        var exSet = {};
+        if (Array.isArray(excludeIds)) excludeIds.forEach(function (id) { exSet[id] = true; });
+        var seenCount = 0;
+        var remainingOutsideBatch = 0;
+        active.forEach(function (c) {
+          var isSeen = Boolean(rot.seen[c.id]);
+          if (isSeen) seenCount++;
+          if (!isSeen && !exSet[c.id]) remainingOutsideBatch++;
+        });
+        return {
+          totalActive: active.length,
+          seenCount: seenCount,
+          unseenCount: Math.max(0, active.length - seenCount),
+          remainingOutsideBatch: remainingOutsideBatch
+        };
+      },
+      launchNextUndoneWrongBatch: function (opts) {
+        opts = opts || {};
+        var active = getLibraryCards(getAllCards()).filter(function (c) { return isActiveWrong(c.id); });
+        if (!active.length) { showToast("🎉 目前沒有待練習的活躍錯題！"); return; }
+        // Mark excludeIds in today's rotation so the next batch strictly selects undone questions!
+        var rot = loadWbRot();
+        var ex = Array.isArray(opts.excludeIds) ? opts.excludeIds : [];
+        if (ex.length) {
+          ex.forEach(function (id) { rot.seen[id] = Date.now(); });
+          saveWbRot(rot);
+        }
+        var mode = WB_MODE_LABELS[opts.mode] ? opts.mode : "SMART";
+        var cnt = opts.count === 0 ? 0 : (Number(opts.count) || 10);
+        saveWbDrillPrefs(mode, cnt || 15);
+        launchWrongDrill({
+          mode: mode,
+          count: cnt,
+          scopeMode: "ALL_ACTIVE",
+          scopeCards: active,
+          scopeLabel: "未做錯題續刷",
+          skipSeen: true
+        });
+      },
+      openWbDrillModalWith: function (mode, count) {
+        lastWbActivePool = getLibraryCards(getAllCards()).filter(function (c) { return isActiveWrong(c.id); });
+        var useMode = WB_MODE_LABELS[mode] ? mode : loadWbDrillPrefs().mode;
+        var useCnt = [10, 15, 20, 30].indexOf(Number(count)) !== -1 ? Number(count) : loadWbDrillPrefs().count;
+        saveWbDrillPrefs(useMode, useCnt);
+        openWbDrillModal();
+      }
+    };
 
     var wbTypeFilter = "ALL"; // ALL | MULTI | DD | EXHIBIT
     var wbCollapsedGroups = {};
@@ -23676,6 +23730,16 @@ window.__CCNA_START_APP__ = function () {
         renderStudy();
         window.scrollTo({ top: 0, behavior: "smooth" });
         return true;
+      },
+      getWrongPoolStatus: function (excludeIds) {
+        if (window.__CCNA_WB_API__) return window.__CCNA_WB_API__.getWrongPoolStatus(excludeIds);
+        return { totalActive: 0, seenCount: 0, unseenCount: 0, remainingOutsideBatch: 0 };
+      },
+      launchNextUndoneWrongBatch: function (opts) {
+        if (window.__CCNA_WB_API__) window.__CCNA_WB_API__.launchNextUndoneWrongBatch(opts);
+      },
+      openWbDrillModalWith: function (mode, count) {
+        if (window.__CCNA_WB_API__) window.__CCNA_WB_API__.openWbDrillModalWith(mode, count);
       }
     };
   })();

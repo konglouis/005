@@ -5,7 +5,7 @@
    - Preserves ccna-images-v1 across app updates so offline images survive upgrades
    - Controlled update via SKIP_WAITING (never interrupts an active Mock Exam)
    ===================================================================== */
-const SHELL_CACHE = "ccna-shell-v37-2";
+const SHELL_CACHE = "ccna-shell-v37-3";
 const IMG_CACHE = "ccna-images-v1";
 
 const SHELL_ASSETS = [
