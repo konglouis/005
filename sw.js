@@ -5,7 +5,7 @@
    - Preserves ccna-images-v1 across app updates so offline images survive upgrades
    - Controlled update via SKIP_WAITING (never interrupts an active Mock Exam)
    ===================================================================== */
-const SHELL_CACHE = "ccna-shell-v37-1";
+const SHELL_CACHE = "ccna-shell-v37-2";
 const IMG_CACHE = "ccna-images-v1";
 
 const SHELL_ASSETS = [
@@ -17,6 +17,7 @@ const SHELL_ASSETS = [
   "./styles/pwa-upgrade.css",
   "./js/storage-idb.js",
   "./js/pwa.js",
+  "./js/session-history.js",
   "./js/app.js",
   "./js/pomodoro.js",
   "./js/mobile-ux.js",

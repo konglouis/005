@@ -332,7 +332,22 @@ window.__CCNA_START_PWA__ = function () {
     }
     host.innerHTML = list.map(function (snap) {
       var s = snap.summary || {};
-      var detail = "已刷 " + (s.progress || 0) + " 題 · 紀錄 " + (s.history || 0) + " 筆 · 收藏 " + (s.bookmarks || 0) + " · 觀念 " + (s.concepts || 0) + " · 單字 " + (s.vocab || 0);
+      var wrongCnt = s.wrong;
+      if (typeof wrongCnt !== "number" && snap.payload && snap.payload.progress) {
+        wrongCnt = 0;
+        var pMap = snap.payload.progress;
+        var resW = (snap.payload.resolvedWrong && typeof snap.payload.resolvedWrong === "object") ? snap.payload.resolvedWrong : {};
+        var resWDel = (snap.payload.resolvedWrongDeleted && typeof snap.payload.resolvedWrongDeleted === "object") ? snap.payload.resolvedWrongDeleted : {};
+        Object.keys(pMap).forEach(function (cid) {
+          var p = pMap[cid];
+          if (!p) return;
+          if (((Number(p.againCnt) || 0) + (Number(p.hardCnt) || 0)) > 0) {
+            var isRes = Boolean(resW[cid]) && (Number(resW[cid]) || 0) >= (Number(resWDel[cid]) || 0);
+            if (!isRes) wrongCnt++;
+          }
+        });
+      }
+      var detail = "已刷 " + (s.progress || 0) + " 題 · 錯題本 " + (wrongCnt || 0) + " 題 · 紀錄 " + (s.history || 0) + " 筆 · 收藏 " + (s.bookmarks || 0) + " · 觀念 " + (s.concepts || 0) + " · 單字 " + (s.vocab || 0);
       return '<div class="pwa-snap-item">'
         + '<div class="pwa-snap-meta">'
         + '<div class="pwa-snap-reason">' + escHtml(snap.reason || "本機快照") + '</div>'

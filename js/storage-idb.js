@@ -155,16 +155,30 @@
 
   function summarizeDb(obj) {
     if (!obj || typeof obj !== "object") {
-      return { progress: 0, history: 0, bookmarks: 0, notes: 0, concepts: 0, vocab: 0, exams: 0 };
+      return { progress: 0, wrong: 0, history: 0, bookmarks: 0, notes: 0, concepts: 0, vocab: 0, exams: 0 };
     }
     var prog = obj.progress && typeof obj.progress === "object" ? Object.keys(obj.progress).length : 0;
+    var wrong = 0;
+    if (obj.progress && typeof obj.progress === "object") {
+      var resW = (obj.resolvedWrong && typeof obj.resolvedWrong === "object") ? obj.resolvedWrong : {};
+      var resWDel = (obj.resolvedWrongDeleted && typeof obj.resolvedWrongDeleted === "object") ? obj.resolvedWrongDeleted : {};
+      Object.keys(obj.progress).forEach(function (cid) {
+        var p = obj.progress[cid];
+        if (!p) return;
+        var w = (Number(p.againCnt) || 0) + (Number(p.hardCnt) || 0);
+        if (w > 0) {
+          var isRes = Boolean(resW[cid]) && (Number(resW[cid]) || 0) >= (Number(resWDel[cid]) || 0);
+          if (!isRes) wrong++;
+        }
+      });
+    }
     var hist = Array.isArray(obj.history) ? obj.history.length : 0;
     var bm = obj.bookmarks && typeof obj.bookmarks === "object" ? Object.keys(obj.bookmarks).length : 0;
     var notes = obj.notes && typeof obj.notes === "object" ? Object.keys(obj.notes).filter(function (k) { return Boolean((obj.notes[k] || "").trim()); }).length : 0;
     var kc = obj.keyConcepts && typeof obj.keyConcepts === "object" ? Object.keys(obj.keyConcepts).length : 0;
     var voc = obj.vocab && typeof obj.vocab === "object" ? Object.keys(obj.vocab).length : 0;
     var ex = Array.isArray(obj.examHistory) ? obj.examHistory.length : 0;
-    return { progress: prog, history: hist, bookmarks: bm, notes: notes, concepts: kc, vocab: voc, exams: ex };
+    return { progress: prog, wrong: wrong, history: hist, bookmarks: bm, notes: notes, concepts: kc, vocab: voc, exams: ex };
   }
 
   function isNonEmptyDb(obj) {

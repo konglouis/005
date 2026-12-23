@@ -137,6 +137,7 @@
 
         // Start core app & companion modules synchronously once data + IDB are hydrated
         if (typeof global.__CCNA_START_APP__ === "function") global.__CCNA_START_APP__();
+        if (typeof global.__CCNA_START_SESSIONS__ === "function") global.__CCNA_START_SESSIONS__();
         if (typeof global.__CCNA_START_POMODORO__ === "function") global.__CCNA_START_POMODORO__();
         if (typeof global.__CCNA_START_MOBILE_UX__ === "function") global.__CCNA_START_MOBILE_UX__();
         if (typeof global.__CCNA_START_ICONS__ === "function") global.__CCNA_START_ICONS__();

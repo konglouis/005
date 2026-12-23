@@ -1241,6 +1241,7 @@ window.__CCNA_START_APP__ = function () {
         if (p.favPinnedDeleted && typeof p.favPinnedDeleted === "object") db.favPinnedDeleted = p.favPinnedDeleted;
         if (p.labProgress && typeof p.labProgress === "object") db.labProgress = p.labProgress;
         if (p.handoff && typeof p.handoff === "object") db.handoff = p.handoff;
+        if (Array.isArray(p.practiceSessions)) db.practiceSessions = p.practiceSessions;
         db.updatedAt = Number(p.updatedAt) || 0;
         db.resetAt = Number(p.resetAt) || 0;
       }
@@ -2001,6 +2002,7 @@ window.__CCNA_START_APP__ = function () {
     isRevealed = false;
     showBi = db.autoBilingual;
     lockedItems = {};
+    if (window.__CCNA_SESSIONS__) window.__CCNA_SESSIONS__.updatePointer(queueIdx, false);
   }
 
   function getBreadcrumbHTML() {
@@ -3085,6 +3087,22 @@ window.__CCNA_START_APP__ = function () {
       loadCardAtIndex(queueIdx + 1);
     }
 
+    if (window.__CCNA_SESSIONS__) {
+      var recModeLbl = window.__CCNA_SESSIONS__.recordRating(c, rating, {
+        activeScope: activeScope,
+        queue: queue,
+        queueIdx: queueIdx,
+        nextQueueIdx: queueIdx,
+        queueMode: activeQueueMode,
+        roundDone: roundDone,
+        roundStats: roundStats,
+        activeLib: activeLib
+      });
+      if (recModeLbl && db.history && db.history[0] && db.history[0].ts === nowTs && db.history[0].cardId === c.id) {
+        db.history[0].modeLabel = recModeLbl;
+      }
+    }
+
     renderSidebar();
     renderStudy();
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -3978,6 +3996,7 @@ window.__CCNA_START_APP__ = function () {
   }
 
   function renderStats() {
+    if (window.__CCNA_SESSIONS__) window.__CCNA_SESSIONS__.renderStatsHistorySection();
     var all = getLibraryCards(getAllCards());
     var smt = document.getElementById("statsMasteryTitle");
     if (smt) {
@@ -4090,7 +4109,8 @@ window.__CCNA_START_APP__ = function () {
               + '<div class="dl-main">'
               + '<div class="dl-top"><span class="meta-pill dark" style="padding:2px 8px;font-size:0.69rem;">' + esc(h.badge || (cObj ? cObj.badge : h.cardId)) + '</span>'
               + (cObj && cObj.ref ? '<span class="meta-pill outline" style="padding:2px 8px;font-size:0.69rem;">📄 ' + esc(cObj.ref) + '</span>' : '')
-              + '<span class="meta-pill" style="padding:2px 8px;font-size:0.69rem;">' + esc(cObj ? cObj.deck : (h.deck || '')) + '</span></div>'
+              + '<span class="meta-pill" style="padding:2px 8px;font-size:0.69rem;">' + esc(cObj ? cObj.deck : (h.deck || '')) + '</span>'
+              + (h.modeLabel ? '<span class="meta-pill" style="padding:2px 8px;font-size:0.68rem;background:rgba(0,113,227,0.12);color:var(--accent-text,#0071E3);">' + esc(h.modeLabel) + '</span>' : '') + '</div>'
               + '<div class="dl-topic">' + esc(h.topic || (cObj ? cObj.topic : '')) + '</div></div>'
               + '<div class="dl-right"><span class="dl-rate-tag ' + rCls[h.rating] + '">' + rNames[h.rating] + '</span>'
               + '<span class="dl-time">' + formatShortDateTime(h.ts) + '</span><span class="dl-go">›</span></div></button>';
@@ -4166,7 +4186,8 @@ window.__CCNA_START_APP__ = function () {
                 + '<div class="dl-main">'
                 + '<div class="dl-top"><span class="meta-pill dark" style="padding:2px 8px;font-size:0.69rem;">' + esc(h.badge || (cObj ? cObj.badge : h.cardId)) + '</span>'
                 + (cObj && cObj.ref ? '<span class="meta-pill outline" style="padding:2px 8px;font-size:0.69rem;">📄 ' + esc(cObj.ref) + '</span>' : '')
-                + '<span class="meta-pill" style="padding:2px 8px;font-size:0.69rem;">' + esc(cObj ? cObj.deck : (h.deck || '')) + '</span></div>'
+                + '<span class="meta-pill" style="padding:2px 8px;font-size:0.69rem;">' + esc(cObj ? cObj.deck : (h.deck || '')) + '</span>'
+              + (h.modeLabel ? '<span class="meta-pill" style="padding:2px 8px;font-size:0.68rem;background:rgba(0,113,227,0.12);color:var(--accent-text,#0071E3);">' + esc(h.modeLabel) + '</span>' : '') + '</div>'
                 + '<div class="dl-topic">' + esc(h.topic || (cObj ? cObj.topic : '')) + '</div></div>'
                 + '<div class="dl-right"><span class="dl-rate-tag ' + rCls[h.rating] + '">' + rNames[h.rating] + '</span>'
                 + '<span class="dl-time">' + formatClock(h.ts) + '</span><span class="dl-go">›</span></div></button>';
@@ -4349,7 +4370,7 @@ window.__CCNA_START_APP__ = function () {
         copy.history = arr.map(function (h) {
           if (!h || !h.cardId) return h;
           if (baseIdMap[h.cardId]) {
-            return { ts: Number(h.ts) || 0, cardId: h.cardId, rating: Number(h.rating) || 3 };
+            var sh = { ts: Number(h.ts) || 0, cardId: h.cardId, rating: Number(h.rating) || 3 }; if (h.modeLabel) sh.modeLabel = h.modeLabel; return sh;
           }
           return h;
         });
@@ -4688,6 +4709,24 @@ window.__CCNA_START_APP__ = function () {
       }
     });
 
+    // Merge Practice & Wrong-Drill Sessions (LWW by session id, newest 40)
+    if (!Array.isArray(db.practiceSessions)) db.practiceSessions = [];
+    if (Array.isArray(remote.practiceSessions) && remote.practiceSessions.length) {
+      var psMap = {};
+      db.practiceSessions.forEach(function (s) { if (s && s.id) psMap[s.id] = s; });
+      remote.practiceSessions.forEach(function (rs) {
+        if (!rs || !rs.id) return;
+        var ls = psMap[rs.id];
+        if (!ls || (Number(rs.updatedAt) || 0) > (Number(ls.updatedAt) || 0)) {
+          psMap[rs.id] = JSON.parse(JSON.stringify(rs));
+          changed = true;
+        }
+      });
+      db.practiceSessions = Object.keys(psMap).map(function (k) { return psMap[k]; })
+        .sort(function (a, b) { return (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0); })
+        .slice(0, 40);
+    }
+
     return changed;
   }
 
@@ -4741,6 +4780,7 @@ window.__CCNA_START_APP__ = function () {
           if (res.data.favPinned && typeof res.data.favPinned === "object") db.favPinned = res.data.favPinned;
           if (res.data.favPinnedDeleted && typeof res.data.favPinnedDeleted === "object") db.favPinnedDeleted = res.data.favPinnedDeleted;
           if (res.data.labProgress && typeof res.data.labProgress === "object") db.labProgress = res.data.labProgress;
+          if (Array.isArray(res.data.practiceSessions)) db.practiceSessions = res.data.practiceSessions;
           db.resetAt = Number(res.data.resetAt) || 0;
           remoteChanged = true;
           needQueueRebuild = true;
@@ -9743,7 +9783,7 @@ window.__CCNA_START_APP__ = function () {
           copy.history = arr.map(function (h) {
             if (!h || !h.cardId) return h;
             if (BASE_ID_SET[h.cardId]) {
-              return { ts: Number(h.ts) || 0, cardId: h.cardId, rating: Number(h.rating) || 3 };
+              var sh = { ts: Number(h.ts) || 0, cardId: h.cardId, rating: Number(h.rating) || 3 }; if (h.modeLabel) sh.modeLabel = h.modeLabel; return sh;
             }
             return h;
           });
@@ -11626,6 +11666,18 @@ window.__CCNA_START_APP__ = function () {
         scopeCardIds: scopeCards.map(function (c) { return c.id; })
       };
       saveRoundExt();
+      if (window.__CCNA_SESSIONS__) {
+        window.__CCNA_SESSIONS__.startSession({
+          modeGroup: "WB_DRILL",
+          modeKey: mode,
+          modeLabel: "🎯 錯題分批 · " + modeLbl,
+          scopeLabel: scopeLabel + " (" + res.cards.length + " 題)",
+          originTab: "wrong",
+          cardIds: res.cards.map(function (x) { return x.id; }),
+          totalCards: res.cards.length,
+          currentIdx: 0
+        });
+      }
       var msg = (res.wrapped ? "🔄 新一輪巡迴！ " : "⚡ ") + modeLbl + " · 本批 " + res.cards.length + " 題";
       if (mode !== "ALL" && rawCnt > 0 && res.remainingAfter > 0) msg += "（本輪尚餘 " + res.remainingAfter + " 題未刷）";
       showToast(msg);
@@ -11738,6 +11790,7 @@ window.__CCNA_START_APP__ = function () {
         startBtn.textContent = "🚀 開始專攻（" + lblM + " · " + batchPreviewLen + " 題）→";
         startBtn.disabled = (pool.length === 0);
       }
+      if (window.__CCNA_SESSIONS__) window.__CCNA_SESSIONS__.renderModalLastDrillCard();
     }
     function ensureWbDrillModal() {
       var el = document.getElementById("wbDrillModal");
@@ -12152,6 +12205,7 @@ window.__CCNA_START_APP__ = function () {
           modesBtn.addEventListener("click", function () {
             openWbDrillModal();
           });
+          if (window.__CCNA_SESSIONS__) window.__CCNA_SESSIONS__.renderWrongBookResumeUI();
         }
       }
 
@@ -23572,7 +23626,57 @@ window.__CCNA_START_APP__ = function () {
         showToast("🕰️ 已成功還原該時間點的本機快照！");
         return true;
       },
-      getActiveTab: function () { return activeTab; }
+      getActiveTab: function () { return activeTab; },
+      saveDbNow: function () { saveDB(); },
+      getCardById: function (cid) {
+        if (typeof window.__ccnaCardById === "function") return window.__ccnaCardById(cid);
+        var allC = getAllCards();
+        for (var i = 0; i < allC.length; i++) {
+          if (allC[i] && allC[i].id === cid) return allC[i];
+        }
+        return null;
+      },
+      resumeCustomQueue: function (cardIds, startIdx, titleLabel, sessionId, originTab) {
+        var cards = [];
+        for (var i = 0; i < cardIds.length; i++) {
+          var obj = (typeof window.__ccnaCardById === "function") ? window.__ccnaCardById(cardIds[i]) : null;
+          if (!obj) {
+            var allC = getAllCards();
+            for (var j = 0; j < allC.length; j++) {
+              if (allC[j] && allC[j].id === cardIds[i]) { obj = allC[j]; break; }
+            }
+          }
+          if (obj) cards.push(obj);
+        }
+        if (!cards.length) { showToast("找不到可載入的題目"); return false; }
+        if (examState && examState.active) { stopExamTimer(); examState.active = false; examState.finished = false; }
+        selectScope("CUSTOM_LIST", "RESUME_" + (sessionId || Date.now()), cards, titleLabel || ("續刷專攻 (" + cards.length + " 題)"), true);
+        if (window.__CCNA_SESSIONS__ && sessionId) window.__CCNA_SESSIONS__.setActiveSessionId(sessionId);
+        var safeIdx = Math.max(0, Math.min(cards.length - 1, Number(startIdx) || 0));
+        loadCardAtIndex(safeIdx);
+        switchTab("study", true);
+        renderSidebar();
+        renderStudy();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return true;
+      },
+      jumpToSingleCardById: function (cardId) {
+        var obj = (typeof window.__ccnaCardById === "function") ? window.__ccnaCardById(cardId) : null;
+        if (!obj) {
+          var allC = getAllCards();
+          for (var j = 0; j < allC.length; j++) {
+            if (allC[j] && allC[j].id === cardId) { obj = allC[j]; break; }
+          }
+        }
+        if (!obj) { showToast("找不到該題目"); return false; }
+        if (examState && examState.active) { stopExamTimer(); examState.active = false; examState.finished = false; }
+        selectScope("CUSTOM_LIST", "SINGLE_" + obj.id + "_" + Date.now(), [obj], "單題回顧 · " + (obj.badge || obj.id), true);
+        switchTab("study", true);
+        renderSidebar();
+        renderStudy();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return true;
+      }
     };
   })();
 };
