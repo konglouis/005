@@ -656,54 +656,71 @@ window.__CCNA_START_SESSIONS__ = function () {
     });
   }
 
-  function renderQuickContinueStripHTML() {
+  function renderUnifiedCoachBanner(cardEl, info) {
+    if (!cardEl) return false;
     var lastWb = getLastWbDrillSession();
     var pool = getWrongPoolInfo(lastWb ? lastWb.cardIds : []);
-    if (!lastWb && pool.totalActive === 0) return "";
+    if (!lastWb && pool.totalActive < 1) return false;
 
     if (lastWb) {
       var st = getSessionStats(lastWb);
       var nextN = st.batchSize > 0 ? Math.min(st.batchSize, Math.max(1, pool.remainingOutsideBatch)) : pool.remainingOutsideBatch;
-      return '<div class="sh-quick-strip">'
-        + '<div class="sh-quick-info">'
-        + '<div class="sh-quick-title">'
-        + '<span class="sh-badge-pin">📌 錯題分批快捷續刷</span>'
-        + '<span>' + esc(lastWb.modeLabel) + '</span>'
-        + '<span class="sh-status-pill ' + (st.isDone ? "done" : "wip") + '">'
-        + (st.isDone ? ("本批 " + st.total + " 題已完成") : ("尚餘 " + st.remaining + "/" + st.total + " 題未做"))
-        + '</span>'
-        + '</div>'
-        + '<div class="sh-quick-sub">錯題池目前共 <b>' + pool.totalActive + '</b> 題（尚未刷到 <b>' + pool.unseenCount + '</b> 題）· 可直接延用上次模式續刷未做題目，或重選題數與模式。</div>'
+      var subMsg = !st.isDone
+        ? ('上次 <b>' + esc(lastWb.modeLabel) + '</b> 尚餘 <b>' + st.remaining + '/' + st.total + ' 題</b>未做（錯題池總計 ' + pool.totalActive + ' 題），可直接接續或換批次。')
+        : (pool.remainingOutsideBatch > 0
+          ? ('上次 <b>' + esc(lastWb.modeLabel) + '</b> 已完成 ' + st.total + ' 題，錯題池尚餘 <b>' + pool.remainingOutsideBatch + ' 題</b>未做，可直接延用同模式續刷下一批！')
+          : ('上次 <b>' + esc(lastWb.modeLabel) + '</b> 已完成全部 ' + st.total + ' 題，可再刷鞏固或切換其他模式。'));
+
+      cardEl.innerHTML =
+        '<div class="coach-next-main">'
+        + '<div class="coach-next-ico">🎯</div>'
+        + '<div><div class="coach-next-eyebrow">今日最佳提分行動 · 錯題分批續刷</div>'
+        + '<div class="coach-next-msg">' + subMsg + '</div></div>'
         + '</div>'
         + '<div class="sh-ml-acts">'
         + (!st.isDone
-          ? ('<button type="button" class="btn-primary sh-act-sm" id="shQuickContinueCurBtn">▶ 繼續上次未做完（剩 ' + st.remaining + ' 題）</button>')
+          ? ('<button type="button" class="btn-primary sh-act-sm" id="shCoachContinueCurBtn">▶ 繼續未做完（剩 ' + st.remaining + ' 題）</button>')
           : (pool.remainingOutsideBatch > 0
-            ? ('<button type="button" class="btn-primary sh-act-sm" id="shQuickNextUndoneBtn">▶ 繼續下一批未做（同模式 ' + nextN + ' 題）</button>')
-            : ('<button type="button" class="btn-primary sh-act-sm" id="shQuickRedoLastBtn">🔁 再刷一次這批 (' + st.total + ' 題)</button>')))
+            ? ('<button type="button" class="btn-primary sh-act-sm" id="shCoachNextUndoneBtn">▶ 繼續下一批未做（同模式 ' + nextN + ' 題）</button>')
+            : ('<button type="button" class="btn-primary sh-act-sm" id="shCoachRedoLastBtn">🔁 再刷一次 (' + st.total + ' 題)</button>')))
         + (!st.isDone && pool.remainingOutsideBatch > 0
-          ? ('<button type="button" class="btn-secondary sh-act-sm" id="shQuickNextUndoneBtn">➡ 改刷下一批未做 (' + nextN + ' 題)</button>')
+          ? ('<button type="button" class="btn-secondary sh-act-sm" id="shCoachNextUndoneBtn">➡ 改刷下一批未做 (' + nextN + ' 題)</button>')
           : '')
-        + '<button type="button" class="btn-secondary sh-act-sm" id="shQuickPickModeBtn">⚙️ 選擇模式／題數</button>'
-        + '</div>'
+        + '<button type="button" class="btn-secondary sh-act-sm" id="shCoachPickModeBtn">⚙️ 選擇模式／題數</button>'
         + '</div>';
+
+      var cCur = document.getElementById("shCoachContinueCurBtn");
+      if (cCur) cCur.addEventListener("click", function () { resumeSession(lastWb, false, false); });
+      var cNext = document.getElementById("shCoachNextUndoneBtn");
+      if (cNext) cNext.addEventListener("click", function () { launchNextUndoneBatch(lastWb); });
+      var cRedo = document.getElementById("shCoachRedoLastBtn");
+      if (cRedo) cRedo.addEventListener("click", function () { resumeSession(lastWb, true, false); });
+      var cPick = document.getElementById("shCoachPickModeBtn");
+      if (cPick) cPick.addEventListener("click", function () { openModePickerForSession(lastWb); });
+      return true;
     }
 
-    // No WB_DRILL session yet, but user has active wrong questions!
-    var defN = Math.min(10, pool.unseenCount || pool.totalActive);
-    return '<div class="sh-quick-strip">'
-      + '<div class="sh-quick-info">'
-      + '<div class="sh-quick-title">'
-      + '<span class="sh-badge-pin">🎯 錯題分批續刷入口</span>'
-      + '<span>錯題池目前有 ' + pool.totalActive + ' 題（今日尚餘 ' + pool.unseenCount + ' 題未做）</span>'
-      + '</div>'
-      + '<div class="sh-quick-sub">選擇任一種錯題分批模式開始後，系統會自動記住你的模式、題數與未做進度，下次一鍵無縫續刷下一批！</div>'
-      + '</div>'
-      + '<div class="sh-ml-acts">'
-      + '<button type="button" class="btn-primary sh-act-sm" id="shQuickStartDefaultBtn">▶ 開始錯題分批（智慧急救混合 · ' + defN + ' 題）</button>'
-      + '<button type="button" class="btn-secondary sh-act-sm" id="shQuickPickModeBtn">⚙️ 選擇模式／題數</button>'
-      + '</div>'
-      + '</div>';
+    // Active wrong pool exists, no WB_DRILL session yet -> unify with Daily Coach!
+    if (pool.totalActive >= 5) {
+      var defN = Math.min(10, pool.unseenCount || pool.totalActive);
+      cardEl.innerHTML =
+        '<div class="coach-next-main">'
+        + '<div class="coach-next-ico">🧭</div>'
+        + '<div><div class="coach-next-eyebrow">今日最佳提分行動 · 錯題專攻</div>'
+        + '<div class="coach-next-msg">你目前有 <b>' + pool.totalActive + ' 題待克服錯題</b>（今日尚餘 <b>' + pool.unseenCount + ' 題</b>未刷），建議用分批專攻逐步清倉，系統會自動記住進度方便下次續刷。</div></div>'
+        + '</div>'
+        + '<div class="sh-ml-acts">'
+        + '<button type="button" class="btn-primary sh-act-sm" id="shCoachStartDefaultBtn">▶ 開始錯題分批（智慧急救混合 · ' + defN + ' 題）</button>'
+        + '<button type="button" class="btn-secondary sh-act-sm" id="shCoachPickModeBtn">⚙️ 選擇模式／題數</button>'
+        + '</div>';
+
+      var sDef = document.getElementById("shCoachStartDefaultBtn");
+      if (sDef) sDef.addEventListener("click", function () { launchNextUndoneBatch({ modeKey: "SMART", batchCount: 10, scopeMode: "ALL_ACTIVE", cardIds: [] }); });
+      var sPick = document.getElementById("shCoachPickModeBtn");
+      if (sPick) sPick.addEventListener("click", function () { openModePickerForSession(null); });
+      return true;
+    }
+    return false;
   }
 
   function renderStatsHistorySection() {
@@ -740,7 +757,7 @@ window.__CCNA_START_SESSIONS__ = function () {
 
     var cardsHtml = "";
     if (!visible.length) {
-      cardsHtml = '<div class="sh-empty">目前此分類尚無紀錄。點擊上方「開始錯題分批」或前往 Study 刷題後，這裡會自動清楚記錄每次的模式、題號與續刷入口！</div>';
+      cardsHtml = '<div class="sh-empty">目前此分類尚無紀錄。點擊上方「開始錯題分批」或前往刷題後，這裡會自動清楚記錄每次的模式、題號與續刷入口！</div>';
     } else {
       cardsHtml = visible.map(function (sess) {
         var st = getSessionStats(sess);
@@ -790,7 +807,6 @@ window.__CCNA_START_SESSIONS__ = function () {
       + '<button type="button" class="sh-fpill' + (statsFilter === "INCOMPLETE" ? " active" : "") + '" data-sh-filter="INCOMPLETE">⏳ 未完成可續刷 (' + incCount + ')</button>'
       + '</div>'
       + '</div>'
-      + renderQuickContinueStripHTML()
       + '<div class="sh-sess-list">' + cardsHtml + '</div>'
       + (filtered.length > statsShowCount
         ? ('<div style="text-align:center;margin-top:12px;"><button type="button" class="btn-secondary sh-act-sm" id="shLoadMoreBtn">顯示更多紀錄（尚餘 ' + (filtered.length - statsShowCount) + ' 筆）</button></div>')
@@ -798,18 +814,6 @@ window.__CCNA_START_SESSIONS__ = function () {
 
     var sessById = {};
     displayPool.forEach(function (s) { sessById[s.id] = s; });
-    var lastWb = getLastWbDrillSession();
-
-    var qCur = document.getElementById("shQuickContinueCurBtn");
-    if (qCur && lastWb) qCur.addEventListener("click", function () { resumeSession(lastWb, false, false); });
-    var qNext = document.getElementById("shQuickNextUndoneBtn");
-    if (qNext && lastWb) qNext.addEventListener("click", function () { launchNextUndoneBatch(lastWb); });
-    var qRedo = document.getElementById("shQuickRedoLastBtn");
-    if (qRedo && lastWb) qRedo.addEventListener("click", function () { resumeSession(lastWb, true, false); });
-    var qDef = document.getElementById("shQuickStartDefaultBtn");
-    if (qDef) qDef.addEventListener("click", function () { launchNextUndoneBatch({ modeKey: "SMART", batchCount: 10, scopeMode: "ALL_ACTIVE", cardIds: [] }); });
-    var qPick = document.getElementById("shQuickPickModeBtn");
-    if (qPick) qPick.addEventListener("click", function () { openModePickerForSession(lastWb); });
 
     host.querySelectorAll("[data-sh-filter]").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -859,6 +863,7 @@ window.__CCNA_START_SESSIONS__ = function () {
     renderWrongBookResumeUI: renderWrongBookResumeUI,
     renderModalLastDrillCard: renderModalLastDrillCard,
     renderStatsHistorySection: renderStatsHistorySection,
+    renderUnifiedCoachBanner: renderUnifiedCoachBanner,
     getLastWbDrillSession: getLastWbDrillSession,
     setActiveSessionId: function (id) { activeSessionId = id || null; }
   };

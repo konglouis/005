@@ -123,7 +123,7 @@
         </div>
         <div style="min-width:0;">
           <div class="sb-brand-title">CCNA All-in-One</div>
-          <div class="sb-brand-sub">v36.1 Pro+ · 📌 斷點續刷 · 3,278</div>
+          <div class="sb-brand-sub">v37 PWA Pro+ · ⚡ 離線極速 · 3,278</div>
         </div>
       </div>
       <button type="button" class="sb-close-mobile" id="closeMobileSidebarBtn" aria-label="Close Sidebar">✕</button>
@@ -179,14 +179,9 @@
 
       <div class="sb-sec-label">
         <span id="sbTreeLabel">全部牌組 · 🎯 考古題 + 📘 Jeremy</span>
-        <button type="button" class="sb-expand-all" id="toggleAllWeeksBtn">Expand All</button>
+        <button type="button" class="sb-expand-all" id="toggleAllWeeksBtn">全部展開</button>
       </div>
       <div id="weekTreeHost"></div>
-    </div>
-
-    <div class="sb-footer">
-      <button type="button" class="sb-foot-btn" id="sbImportDeckBtn">⬆ 匯入雙語包</button>
-      <button type="button" class="sb-foot-btn" id="sbNewCardBtn">+ 新增卡片</button>
     </div>
   </aside>
 
@@ -203,7 +198,7 @@
         </div>
 
         <nav class="segmented" aria-label="Workspace Tabs">
-          <button type="button" class="seg-btn active" data-tab="study">Study</button>
+          <button type="button" class="seg-btn active" data-tab="study">刷題</button>
           <button type="button" class="seg-btn" data-tab="wrong">錯題本 <span class="tab-badge-cnt err" data-wrong-cnt></span></button>
           <button type="button" class="seg-btn" data-tab="vocab">單字本 <span class="tab-badge-cnt" id="navVocabCnt" data-vocab-cnt></span></button>
           <button type="button" class="seg-btn" data-tab="decks">牌組總覽</button>
@@ -219,14 +214,14 @@
           <button type="button" class="icon-pill" id="openCheatBtn" title="開啟 CCNA 考場白板速查表 (快捷鍵 C)">
             <span>📋</span><span class="sync-txt-lbl">速查表</span>
           </button>
-          <button type="button" class="icon-pill" id="syncBadge" title="Cloud Sync Status">
+          <button type="button" class="icon-pill" id="syncBadge" title="雲端同步狀態">
             <span class="sync-dot"></span>
-            <span class="sync-txt-lbl" id="syncLabelTxt">Local</span>
+            <span class="sync-txt-lbl" id="syncLabelTxt">本機</span>
           </button>
-          <button type="button" class="icon-pill" id="themeToggleBtn" title="Toggle Light / Dark Mode">
+          <button type="button" class="icon-pill" id="themeToggleBtn" title="切換淺色／深色主題">
             <svg id="themeIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           </button>
-          <button type="button" class="icon-pill" id="settingsBtn" title="Study Preferences">⚙</button>
+          <button type="button" class="icon-pill" id="settingsBtn" title="學習偏好設定">⚙</button>
 
           <div class="settings-pop" id="settingsPop">
             <div class="pop-head">
@@ -396,7 +391,7 @@
           <div>
             <div class="eyebrow">Again / Hard Analytics · 錯題本與考前速讀講義</div>
             <h1 class="hero-h1">錯題本與智慧分組</h1>
-            <p class="hero-sub">清楚標示每題所屬「週次與天數」，可直接於卡片展開白話詳解與正解速讀；連對 2 次或手動標記即可「已克服畢業」。</p>
+            <p class="hero-sub">清楚標示每題所屬「週次與天數」，可直接於卡片展開白話詳解與正解速讀；連續答對通關（依設定 2–3 次）或手動標記即可「已克服畢業」。</p>
           </div>
           <div class="segmented" id="wrongGroupSeg">
             <button type="button" class="seg-btn active" data-wgrp="SEVERITY">按嚴重度</button>
@@ -430,11 +425,10 @@
       <section class="panel" id="tab-decks">
         <div class="hero-head">
           <div>
-            <div class="eyebrow">CCNA 200-301 All-in-One v36 Pro+ · Dual Library</div>
+            <div class="eyebrow">CCNA 200-301 All-in-One v37 PWA Pro+ · 雙書庫課表</div>
             <h1 class="hero-h1" id="decksHeroTitle">雙書庫完整牌組總覽（🎯 考古題 1,240 + 📘 Jeremy 2,038）</h1>
             <p class="hero-sub">上方一鍵切換 <b>🎯 實戰考古題庫（13 週 · 選擇／拖拉／CLI 實作）</b> 與 <b>📘 Jeremy's IT Lab（Days 01–63 · 100% 雙語記憶卡）</b>，兩庫編號獨立並共用 SM-2 遺忘曲線、錯題本、單字本與雲端同步。</p>
           </div>
-          <button type="button" class="btn-secondary" id="decksImportBtn">⬆ 匯入雙語精譯包 (.json)</button>
         </div>
         <div class="weeks-bento" id="weeksBentoHost"></div>
       </section>
@@ -443,12 +437,9 @@
       <section class="panel" id="tab-stats">
         <div class="hero-head">
           <div>
-            <div class="eyebrow">CCNA 200-301 Exam Coach · 備考戰情室與月曆分析</div>
+            <div class="eyebrow">CCNA 200-301 備考戰情室 · 進度追蹤與月曆分析</div>
             <h1 class="hero-h1">備考戰情室與每日複習月曆</h1>
-            <p class="hero-sub">即時推算 Cisco 官方六大考綱預估分數（825 及格）、追蹤歷次模擬考、每日圓環目標、未來 7 天到期預測與記憶留存率。</p>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn-primary" id="statsStartExamBtn">⏱ 啟動限時模考</button>
+            <p class="hero-sub">即時推算 Cisco 官方六大考綱預估分數（825 及格）、追蹤專攻紀錄與未做題目、每日目標圓環、7 天到期預測與記憶留存率。</p>
           </div>
         </div>
 
@@ -500,47 +491,39 @@
 
           <div class="cal-card" id="dayInspectorHost"></div>
         </div>
-
-        <div class="ed-card">
-          <div class="ed-title" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
-            <span id="statsMasteryTitle">各週次／主題模組熟練度總覽（點擊直接開刷）</span>
-            <span style="font-size:0.75rem;color:var(--muted);font-weight:500;">以連續答對 ≥ 2 次或精熟計算</span>
-          </div>
-          <div class="week-mastery-grid" id="weekMasteryHost"></div>
-        </div>
       </section>
 
       <!-- TAB 5: BROWSE & ADD -->
       <section class="panel" id="tab-browse">
         <div class="hero-head">
           <div>
-            <div class="eyebrow">CCNA 200-301 Unified Library · 3,278 Cards</div>
+            <div class="eyebrow">CCNA 200-301 雙書庫全庫檢索 · 3,278 題卡</div>
             <h1 class="hero-h1">全庫搜尋與新增自訂卡</h1>
           </div>
-          <button type="button" class="btn-primary" id="toggleAddFormBtn">+ Add Custom Card</button>
+          <button type="button" class="btn-primary" id="toggleAddFormBtn">+ 新增自訂卡</button>
         </div>
 
         <div class="ed-card" id="addCardBox" style="display:none;">
           <div class="ed-title">新增自訂記憶卡 · 可加入至任意考古題週次或 Jeremy 模組</div>
           <div class="grid-2">
-            <div><label class="field-lbl" for="ccWeekSel">Target Week &amp; Day</label><select id="ccWeekSel"></select></div>
-            <div><label class="field-lbl" for="ccBadge">Question ID (e.g. Q1241)</label><input type="text" id="ccBadge" placeholder="如 Q1241 或 MyNote #1" /></div>
+            <div><label class="field-lbl" for="ccWeekSel">所屬週次／天數牌組</label><select id="ccWeekSel"></select></div>
+            <div><label class="field-lbl" for="ccBadge">題號標籤（例如 Q1241）</label><input type="text" id="ccBadge" placeholder="如 Q1241 或 MyNote #1" /></div>
           </div>
-          <label class="field-lbl" for="ccTopic">Topic</label>
-          <input type="text" id="ccTopic" placeholder="e.g. OSPF MTU Mismatch" />
+          <label class="field-lbl" for="ccTopic">主題名稱</label>
+          <input type="text" id="ccTopic" placeholder="例如：OSPF MTU Mismatch" />
           <div class="grid-2">
-            <div><label class="field-lbl" for="ccEnQ">English Question</label><textarea id="ccEnQ" rows="2"></textarea></div>
-            <div><label class="field-lbl" for="ccZhQ">Traditional Chinese（繁體中文）</label><textarea id="ccZhQ" rows="2"></textarea></div>
+            <div><label class="field-lbl" for="ccEnQ">英文題幹</label><textarea id="ccEnQ" rows="2"></textarea></div>
+            <div><label class="field-lbl" for="ccZhQ">繁體中文題幹</label><textarea id="ccZhQ" rows="2"></textarea></div>
           </div>
           <div class="grid-2">
-            <div><label class="field-lbl" for="ccCoreEn">Core Solution (English)</label><textarea id="ccCoreEn" rows="2"></textarea></div>
-            <div><label class="field-lbl" for="ccCoreZh">Core Solution（中文詳解）</label><textarea id="ccCoreZh" rows="2"></textarea></div>
+            <div><label class="field-lbl" for="ccCoreEn">核心詳解（英文）</label><textarea id="ccCoreEn" rows="2"></textarea></div>
+            <div><label class="field-lbl" for="ccCoreZh">核心詳解（中文）</label><textarea id="ccCoreZh" rows="2"></textarea></div>
           </div>
-          <label class="field-lbl" for="ccCli">Key CLI / Spec Note (Optional)</label>
-          <input type="text" id="ccCli" placeholder="e.g. show ip ospf neighbor" />
+          <label class="field-lbl" for="ccCli">關鍵 CLI 指令／規格備註（選填）</label>
+          <input type="text" id="ccCli" placeholder="例如：show ip ospf neighbor" />
           <div style="display:flex;justify-content:flex-end;gap:8px;">
-            <button type="button" class="btn-secondary" id="cancelAddFormBtn">Cancel</button>
-            <button type="button" class="btn-primary" id="saveCustomCardBtn">Save Card</button>
+            <button type="button" class="btn-secondary" id="cancelAddFormBtn">取消</button>
+            <button type="button" class="btn-primary" id="saveCustomCardBtn">儲存卡片</button>
           </div>
         </div>
 
@@ -560,18 +543,18 @@
         <div class="browse-grid" id="browseGridHost"></div>
       </section>
 
-      <!-- TAB 6: SYNC & IMPORT -->
+      <!-- TAB 6: SYNC & BACKUP -->
       <section class="panel" id="tab-sync">
         <div class="hero-head">
           <div>
-            <div class="eyebrow">Continuity &amp; Bilingual Pack Merger</div>
-            <h1 class="hero-h1">Cloud Sync &amp; 雙語包匯入</h1>
-            <p class="hero-sub">首次開啟會自動合併繼承原本「🎯 考古題版」與「📘 Jeremy 版」的本機刷題紀錄、錯題、筆記、收藏與單字本，並支援單一 Private GitHub Gist 跨裝置即時同步。</p>
+            <div class="eyebrow">跨裝置雲端同步 · IndexedDB 離線安全中心</div>
+            <h1 class="hero-h1">雲端同步與本機備份</h1>
+            <p class="hero-sub">透過單一私有 GitHub Gist 即時同步電腦與手機的刷題進度、錯題、筆記、收藏、單字本與專攻紀錄；所有資料均以 IndexedDB 非同步安全保存。</p>
           </div>
         </div>
         <div class="grid-2">
           <div class="ed-card">
-            <div class="ed-title">Private GitHub Gist Auto-Sync（電腦 ↔ 手機即時同步）</div>
+            <div class="ed-title">GitHub Gist 雲端自動同步（電腦 ↔ 手機）</div>
             <div class="sync-box" id="gistStatusBox">尚未連線 — 貼上 GitHub Classic Token（勾選 gist 權限）即可跨裝置自動同步。</div>
             <details style="margin-bottom:12px;padding:10px 13px;border-radius:12px;background:var(--bg-inset);border:1px solid var(--border);font-size:0.78rem;line-height:1.58;color:var(--text-2);">
               <summary style="cursor:pointer;font-weight:700;color:var(--accent);">📖 如何取得 Token 並同步電腦與手機？（點此展開 4 步教學）</summary>
@@ -579,59 +562,69 @@
                 1. 登入 <b>github.com</b> → 點右上角頭像 → <b>Settings</b> → 左側最下方 <b>Developer settings</b>。<br>
                 2. 點 <b>Personal access tokens</b> → 選 <b>Tokens (classic)</b> → <b>Generate new token (classic)</b>。<br>
                 3. Note 填 <code>CCNA-Anki</code>、Expiration 選 <b>No expiration</b>（或 90 天）、權限<b>只勾選 <code>gist</code></b> → 按 Generate token 並複製 <code>ghp_...</code>。<br>
-                4. <b>電腦與手機都貼上同一組 Token</b>（Gist ID 留空會自動偵測）→ 按 <b>Connect &amp; Sync</b> 看到綠燈 <b>Synced</b> 即完成！
+                4. <b>電腦與手機都貼上同一組 Token</b>（Gist ID 留空會自動偵測）→ 按 <b>連線並同步</b> 看到綠燈即完成！
               </div>
             </details>
-            <label class="field-lbl" for="ghTokenInput">GitHub Personal Access Token (gist scope)</label>
+            <label class="field-lbl" for="ghTokenInput">GitHub Personal Access Token（僅需 gist 權限）</label>
             <div style="display:flex;gap:8px;margin-bottom:10px;">
               <input type="password" id="ghTokenInput" autocomplete="off" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" style="margin-bottom:0;" />
-              <button type="button" class="btn-secondary" id="toggleTokenVisBtn" style="padding:8px 14px;flex-shrink:0;">Show</button>
+              <button type="button" class="btn-secondary" id="toggleTokenVisBtn" style="padding:8px 14px;flex-shrink:0;">顯示</button>
             </div>
-            <label class="field-lbl" for="ghGistIdInput">Private Gist ID (Auto-Detected)</label>
-            <input type="text" id="ghGistIdInput" autocomplete="off" placeholder="Leave blank to auto-detect or create" />
+            <label class="field-lbl" for="ghGistIdInput">私有 Gist ID（留空自動偵測或建立）</label>
+            <input type="text" id="ghGistIdInput" autocomplete="off" placeholder="留空將自動偵測或建立專屬私有 Gist" />
             <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;">
-              <button type="button" class="btn-primary" id="gistConnectBtn">Connect &amp; Sync</button>
-              <button type="button" class="btn-secondary" id="gistAutoToggleBtn">Auto-Sync: ON</button>
-              <button type="button" class="btn-danger" id="gistDisconnectBtn">Disconnect</button>
+              <button type="button" class="btn-primary" id="gistConnectBtn">連線並同步</button>
+              <button type="button" class="btn-secondary" id="gistAutoToggleBtn">自動同步：開</button>
+              <button type="button" class="btn-danger" id="gistDisconnectBtn">中斷連線</button>
             </div>
             <details style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);font-size:0.8rem;color:var(--muted);">
-              <summary style="cursor:pointer;font-weight:600;">Advanced Cloud Override (Force Push / Pull)</summary>
+              <summary style="cursor:pointer;font-weight:600;">⚙️ 進階雲端覆寫（強制推送／拉取）</summary>
               <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
-                <button type="button" class="btn-secondary" id="gistForcePushBtn">Force Push (Local → Cloud)</button>
-                <button type="button" class="btn-secondary" id="gistForcePullBtn">Force Pull (Cloud → Local)</button>
+                <button type="button" class="btn-secondary" id="gistForcePushBtn">強制推送（本機 → 雲端）</button>
+                <button type="button" class="btn-secondary" id="gistForcePullBtn">強制拉取（雲端 → 本機）</button>
               </div>
             </details>
           </div>
 
           <div class="ed-card">
-            <div class="ed-title">匯入逐週雙語精譯包 (.json) / 本地備份</div>
+            <div class="ed-title">本機備份檔下載與匯入 (.json)</div>
             <p style="font-size:0.82rem;color:var(--muted);margin-bottom:12px;">
-              可隨時匯出完整進度備份（.json），或匯入自訂題卡／雙語擴充包（會自動保留所有作答紀錄、錯題與單字本）。
+              可隨時下載完整進度備份檔（.json），或匯入備份檔／自訂記憶卡（匯入前會自動於 IndexedDB 留存一份安全快照）。
             </p>
             <input type="file" id="deckFileInput" accept=".json,application/json" style="display:none;" />
             <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
-              <button type="button" class="btn-primary" id="uploadPackBtn">⬆ 匯入雙語包 (.json)</button>
-              <button type="button" class="btn-secondary" id="exportJsonBtn">Download Backup</button>
-              <button type="button" class="btn-secondary" id="copyCodeBtn">Copy Sync Code</button>
+              <button type="button" class="btn-primary" id="exportJsonBtn">⬇ 下載完整備份 (.json)</button>
+              <button type="button" class="btn-secondary" id="uploadPackBtn">⬆ 匯入備份／自訂卡 (.json)</button>
             </div>
-            <label class="field-lbl" for="syncText">Paste Backup JSON or Bilingual Pack Array</label>
-            <textarea id="syncText" rows="3" placeholder="貼上本 App 備份 JSON 或自訂記憶卡陣列 [ { ... } ]..."></textarea>
-            <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-              <button type="button" class="btn-secondary" id="importCodeBtn">Import / Merge</button>
-              <button type="button" class="btn-danger" id="resetAllBtn">Reset Progress</button>
-            </div>
+            <details style="margin-top:10px;padding-top:12px;border-top:1px solid var(--border);font-size:0.8rem;color:var(--muted);">
+              <summary style="cursor:pointer;font-weight:600;">⚙️ 進階：貼上備份代碼／複製代碼／重置進度</summary>
+              <div style="margin-top:10px;">
+                <div style="margin-bottom:10px;">
+                  <button type="button" class="btn-secondary" id="copyCodeBtn">📋 複製備份 JSON 代碼</button>
+                </div>
+                <label class="field-lbl" for="syncText">貼上備份 JSON 或自訂記憶卡陣列</label>
+                <textarea id="syncText" rows="3" placeholder="貼上本 App 備份 JSON 或自訂記憶卡陣列 [ { ... } ]..."></textarea>
+                <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                  <button type="button" class="btn-secondary" id="importCodeBtn">匯入／合併代碼</button>
+                  <button type="button" class="btn-danger" id="resetAllBtn">重置全部進度</button>
+                </div>
+              </div>
+            </details>
           </div>
         </div>
-        <div class="ed-card" style="margin-top:16px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <details class="ed-card" id="selfDiagDetails" style="margin-top:16px;">
+          <summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
             <div>
-              <div class="ed-title" style="margin-bottom:4px;">🩺 系統自我健檢（一鍵驗證題庫、翻譯與儲存功能）</div>
-              <div style="font-size:0.8rem;color:var(--muted);">在電腦或手機上隨時一鍵檢查 🎯 1,240 題考古題 ＋ 📘 2,038 張 Jeremy 記憶卡（共 3,278 題）、雙庫課表結構、519 詞庫、本機儲存、剪貼簿與即時翻譯。</div>
+              <div class="ed-title" style="margin-bottom:2px;">🩺 系統自我健檢與除錯診斷（平時可收合）</div>
+              <div style="font-size:0.79rem;color:var(--muted);">需要排錯時展開，一鍵驗證 3,278 題雙書庫、IndexedDB、Service Worker 離線快取、語音與即時翻譯。</div>
             </div>
+            <span style="font-size:0.78rem;font-weight:700;color:var(--accent-text,var(--accent));">展開健檢 ▾</span>
+          </summary>
+          <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
             <button type="button" class="btn-primary" id="runSelfDiagBtn">🩺 執行健康檢測</button>
+            <div id="selfDiagHost" style="margin-top:12px;"></div>
           </div>
-          <div id="selfDiagHost" style="margin-top:12px;"></div>
-        </div>
+        </details>
       </section>
     </main>
   </div>

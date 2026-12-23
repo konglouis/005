@@ -2016,7 +2016,7 @@ window.__CCNA_START_APP__ = function () {
     if (activeScope.type === "SMART") {
       var libName = activeLib === "EXAM" ? "🎯 考古題 (1,240)" : (activeLib === "JEREMY" ? "📘 Jeremy (2,038)" : "📚 全部 (3,278)");
       var map = { ALL: libName, DUE: "今日到期 · " + libName, WRONG: "錯題弱點 · " + libName, BOOKMARKED: "⭐ 收藏與筆記" };
-      return 'Smart Queue <span class="sep">›</span> ' + (map[activeScope.value] || "Study");
+      return 'Smart Queue <span class="sep">›</span> ' + (map[activeScope.value] || "刷題");
     }
     if (activeScope.type === "WEEK") {
       var wk = WEEKS_TREE.filter(function (w) { return w.id === activeScope.value; })[0];
@@ -2030,7 +2030,7 @@ window.__CCNA_START_APP__ = function () {
         }
       }
     }
-    return "Study";
+    return "刷題";
   }
 
   /* ============================================================
@@ -2141,7 +2141,7 @@ window.__CCNA_START_APP__ = function () {
     });
     var vw = getVisibleWeeks();
     var allExp = vw.length > 0 && vw.every(function (w) { return Boolean(expandedWeeks[w.id]); });
-    document.getElementById("toggleAllWeeksBtn").textContent = allExp ? "Collapse All" : "Expand All";
+    var tawb = document.getElementById("toggleAllWeeksBtn"); if (tawb) tawb.textContent = allExp ? "全部收合" : "全部展開";
   }
 
   function closeMobileSidebar() {
@@ -3166,8 +3166,8 @@ window.__CCNA_START_APP__ = function () {
         '<div class="ed-card" style="text-align:center;padding:44px 24px;">'
         + '<div style="font-size:2.2rem;margin-bottom:8px;">🎉</div>'
         + '<h2 style="font-size:1.2rem;font-weight:700;margin-bottom:8px;">目前還沒有錯題紀錄</h2>'
-        + '<p style="font-size:0.88rem;color:var(--muted);margin-bottom:18px;">在 Study 刷題時，只要按了 <b>Again</b> 或 <b>Hard</b>，該題就會自動收錄在此並標示週次、天數與錯誤率 %。</p>'
-        + '<button type="button" class="btn-primary" id="wbGoStudy">前往 Study 刷題</button></div>';
+        + '<p style="font-size:0.88rem;color:var(--muted);margin-bottom:18px;">在刷題時，只要按了 <b>Again</b> 或 <b>Hard</b>，該題就會自動收錄在此並標示週次、天數與錯誤率 %。</p>'
+        + '<button type="button" class="btn-primary" id="wbGoStudy">前往刷題</button></div>';
       document.getElementById("wbGoStudy").addEventListener("click", function () { switchTab("study"); });
       return;
     }
@@ -4081,13 +4081,11 @@ window.__CCNA_START_APP__ = function () {
     var rNames = ["", "Again", "Hard", "Good", "Easy"];
     var rCls = ["", "r1", "r2", "r3", "r4"];
 
+    calInspectorMode = "DAY";
     var headerSwitch =
       '<div class="day-insp-head">'
-      + '<div class="day-insp-date">' + (calInspectorMode === "DAY" ? ('📅 ' + formatDateZh(calSelectedDate)) : '🕒 最近複習總覽（最新 60 筆）') + '</div>'
-      + '<div class="segmented">'
-      + '<button type="button" class="seg-btn ' + (calInspectorMode === "DAY" ? 'active' : '') + '" id="inspModeDayBtn">當日紀錄</button>'
-      + '<button type="button" class="seg-btn ' + (calInspectorMode === "RECENT" ? 'active' : '') + '" id="inspModeRecentBtn">最近紀錄</button>'
-      + '</div></div>';
+      + '<div class="day-insp-date">📅 ' + formatDateZh(calSelectedDate) + ' · 當日作答明細</div>'
+      + '</div>';
 
     if (calInspectorMode === "RECENT") {
       var recentRaw = (db.history || []).slice(0, 80);
@@ -4244,8 +4242,9 @@ window.__CCNA_START_APP__ = function () {
       });
     });
 
-    // 4. Clickable 13-Week Mastery Bars
+    // 4. Clickable 13-Week Mastery Bars (removed from Stats to avoid triplicating Decks/Sidebar)
     var wmHost = document.getElementById("weekMasteryHost");
+    if (!wmHost) return;
     wmHost.innerHTML = getVisibleWeeks().map(function (w) {
       var list = all.filter(function (c) { return c.week === w.id; });
       var strong = list.filter(function (c) { var p = getCardProg(c.id); return p.state === "mastered" || p.reps >= 2; }).length;
@@ -4267,7 +4266,7 @@ window.__CCNA_START_APP__ = function () {
      RENDER TAB 5: BROWSE & ADD
      ============================================================ */
   function populateAddSelect() {
-    var opts = ['<option value="CUSTOM">Custom Deck</option>'];
+    var opts = ['<option value="CUSTOM">自訂牌組</option>'];
     WEEKS_TREE.forEach(function (w) { w.days.forEach(function (d) { opts.push('<option value="' + d.id + '">' + w.num + ' · ' + d.day + ' ' + esc(d.title) + '</option>'); }); });
     document.getElementById("ccWeekSel").innerHTML = opts.join("");
   }
@@ -4339,16 +4338,17 @@ window.__CCNA_START_APP__ = function () {
      ============================================================ */
   function updateSyncUI(stateType, detailText) {
     var badge = document.getElementById("syncBadge"), lbl = document.getElementById("syncLabelTxt"), box = document.getElementById("gistStatusBox");
-    document.getElementById("gistAutoToggleBtn").textContent = gistCfg.autoSync ? "Auto-Sync: ON" : "Auto-Sync: OFF";
+    var autoBtn = document.getElementById("gistAutoToggleBtn");
+    if (autoBtn) autoBtn.textContent = gistCfg.autoSync ? "自動同步：開" : "自動同步：關";
     if (!gistCfg.token) {
-      badge.className = "icon-pill"; lbl.textContent = "Local"; box.className = "sync-box";
-      box.textContent = detailText || "Local only — paste a GitHub Classic Token (gist scope) to enable automatic sync.";
+      badge.className = "icon-pill"; lbl.textContent = "本機"; box.className = "sync-box";
+      box.textContent = detailText || "尚未連線 — 貼上 GitHub Classic Token（勾選 gist 權限）即可開啟跨裝置自動同步。";
       return;
     }
-    if (stateType === "busy") { badge.className = "icon-pill sync-busy"; lbl.textContent = "Syncing"; box.className = "sync-box"; box.textContent = "Syncing with Private GitHub Gist..."; }
-    else if (stateType === "ok") { var ts = fmtTime(gistCfg.lastSyncAt || Date.now()); badge.className = "icon-pill sync-ok"; lbl.textContent = ts; box.className = "sync-box ok"; box.textContent = "Synced at " + ts + " · Gist ID: " + gistCfg.gistId; }
-    else if (stateType === "err") { badge.className = "icon-pill sync-err"; lbl.textContent = "Error"; box.className = "sync-box err"; box.textContent = detailText || "Sync failed."; }
-    else { badge.className = "icon-pill sync-ok"; lbl.textContent = gistCfg.lastSyncAt ? fmtTime(gistCfg.lastSyncAt) : "Ready"; box.className = "sync-box ok"; box.textContent = "Connected · Gist ID: " + (gistCfg.gistId || "(Auto)"); }
+    if (stateType === "busy") { badge.className = "icon-pill sync-busy"; lbl.textContent = "同步中"; box.className = "sync-box"; box.textContent = "正在與私有 GitHub Gist 同步進度…"; }
+    else if (stateType === "ok") { var ts = fmtTime(gistCfg.lastSyncAt || Date.now()); badge.className = "icon-pill sync-ok"; lbl.textContent = ts; box.className = "sync-box ok"; box.textContent = "已同步於 " + ts + " · Gist ID：" + gistCfg.gistId; }
+    else if (stateType === "err") { badge.className = "icon-pill sync-err"; lbl.textContent = "異常"; box.className = "sync-box err"; box.textContent = detailText || "雲端同步失敗，請檢查 Token 或網路連線。"; }
+    else { badge.className = "icon-pill sync-ok"; lbl.textContent = gistCfg.lastSyncAt ? fmtTime(gistCfg.lastSyncAt) : "已連線"; box.className = "sync-box ok"; box.textContent = "已連線 · Gist ID：" + (gistCfg.gistId || "（自動偵測）"); }
   }
 
   function ghHeaders() { return { "Accept": "application/vnd.github+json", "Authorization": "Bearer " + gistCfg.token.trim(), "Content-Type": "application/json" }; }
@@ -4934,8 +4934,10 @@ window.__CCNA_START_APP__ = function () {
   document.querySelectorAll("#smartGrid .smart-tile").forEach(function (b) {
     b.addEventListener("click", function () { selectScope("SMART", this.getAttribute("data-smart")); });
   });
-  document.getElementById("sbImportDeckBtn").addEventListener("click", function () { closeMobileSidebar(); document.getElementById("deckFileInput").click(); });
-  document.getElementById("sbNewCardBtn").addEventListener("click", function () { closeMobileSidebar(); switchTab("browse"); document.getElementById("addCardBox").style.display = "block"; });
+  var sbImpEl = document.getElementById("sbImportDeckBtn");
+  if (sbImpEl) sbImpEl.addEventListener("click", function () { closeMobileSidebar(); document.getElementById("deckFileInput").click(); });
+  var sbNewEl = document.getElementById("sbNewCardBtn");
+  if (sbNewEl) sbNewEl.addEventListener("click", function () { closeMobileSidebar(); switchTab("browse"); document.getElementById("addCardBox").style.display = "block"; });
   document.querySelectorAll("[data-tab]").forEach(function (b) { b.addEventListener("click", function () { switchTab(this.getAttribute("data-tab")); }); });
   document.querySelectorAll("#wrongGroupSeg [data-wgrp]").forEach(function (b) {
     b.addEventListener("click", function () {
@@ -5084,7 +5086,7 @@ window.__CCNA_START_APP__ = function () {
     saveDB(); document.getElementById("addCardBox").style.display = "none"; renderSidebar(); renderBrowse(); showToast("已新增至 " + dv);
   });
 
-  document.getElementById("decksImportBtn").addEventListener("click", function () { document.getElementById("deckFileInput").click(); });
+  var dkImpEl = document.getElementById("decksImportBtn"); if (dkImpEl) dkImpEl.addEventListener("click", function () { document.getElementById("deckFileInput").click(); });
   document.getElementById("uploadPackBtn").addEventListener("click", function () { document.getElementById("deckFileInput").click(); });
   document.getElementById("deckFileInput").addEventListener("change", function (e) {
     var f = e.target.files && e.target.files[0]; if (!f) return;
@@ -5105,8 +5107,8 @@ window.__CCNA_START_APP__ = function () {
     var txt = document.getElementById("syncText").value.trim(); if (txt) processJsonImport(txt);
   });
   document.getElementById("resetAllBtn").addEventListener("click", function () {
-    if (!resetArmed) { resetArmed = true; this.textContent = "Tap Again to Confirm"; var b = this; setTimeout(function () { resetArmed = false; b.textContent = "Reset Progress"; }, 3000); return; }
-    resetArmed = false; this.textContent = "Reset Progress";
+    if (!resetArmed) { resetArmed = true; this.textContent = "再次點擊確認重置"; var b = this; setTimeout(function () { resetArmed = false; b.textContent = "重置全部進度"; }, 3000); return; }
+    resetArmed = false; this.textContent = "重置全部進度";
     clearTimeout(pushTimer);
     if (window.__CCNA_IDB__) window.__CCNA_IDB__.createSnapshot("重置進度前自動備份", db);
     lastRatingUndo = null;
@@ -5127,7 +5129,7 @@ window.__CCNA_START_APP__ = function () {
   var tInp = document.getElementById("ghTokenInput"), gInp = document.getElementById("ghGistIdInput");
   tInp.value = gistCfg.token || ""; gInp.value = gistCfg.gistId || ""; updateSyncUI();
   document.getElementById("syncBadge").addEventListener("click", function () { if (!gistCfg.token) switchTab("sync"); else syncWithGist("MERGE", false); });
-  document.getElementById("toggleTokenVisBtn").addEventListener("click", function () { tInp.type = tInp.type === "password" ? "text" : "password"; this.textContent = tInp.type === "password" ? "Show" : "Hide"; });
+  document.getElementById("toggleTokenVisBtn").addEventListener("click", function () { tInp.type = tInp.type === "password" ? "text" : "password"; this.textContent = tInp.type === "password" ? "顯示" : "隱藏"; });
   document.getElementById("gistConnectBtn").addEventListener("click", function () {
     var t = tInp.value.trim(); if (!t) { showToast("Enter GitHub Token first"); return; }
     gistCfg.token = t; gistCfg.gistId = gInp.value.trim(); gistCfg.autoSync = true; saveGistCfg(); syncWithGist("MERGE", false);
@@ -13275,6 +13277,10 @@ window.__CCNA_START_APP__ = function () {
       }
       var todayDone = Number((db.daily || {})[todayKey(0)]) || 0;
       var goal = Math.max(5, Number(db.goalPerDay) || 30);
+      if (window.__CCNA_SESSIONS__ && typeof window.__CCNA_SESSIONS__.renderUnifiedCoachBanner === "function") {
+        var handled = window.__CCNA_SESSIONS__.renderUnifiedCoachBanner(card, { wrongCnt: wrongCnt, dueCnt: dueCnt, todayDone: todayDone, goal: goal });
+        if (handled) return;
+      }
       var msg = "", btnTxt = "", actionId = "";
       if (wrongCnt >= 10) {
         msg = "你目前有 <b>" + wrongCnt + " 題待克服錯題</b>，先把這些重複錯的弱點題清掉，對衝上 825 及格線幫助最大。";
@@ -13293,7 +13299,7 @@ window.__CCNA_START_APP__ = function () {
       card.innerHTML =
         '<div class="coach-next-main">'
         + '<div class="coach-next-ico">🧭</div>'
-        + '<div><div class="coach-next-eyebrow">3-Second Daily Coach · 今日最佳提分行動</div>'
+        + '<div><div class="coach-next-eyebrow">今日最佳提分行動</div>'
         + '<div class="coach-next-msg">' + msg + '</div></div>'
         + '</div>'
         + '<button type="button" class="btn-primary" id="coachActionBtn">' + btnTxt + '</button>';
@@ -16538,7 +16544,7 @@ window.__CCNA_START_APP__ = function () {
             + '<div style="font-size:1.75rem;margin-bottom:6px;">⭐</div>'
             + '<div style="font-weight:700;font-size:0.98rem;margin-bottom:4px;">' + (allStarred.length ? '目前篩選下沒有符合的收藏題目' : '還沒有按 ⭐ 收藏或寫筆記的題目') + '</div>'
             + '<p style="font-size:0.81rem;color:var(--muted);max-width:540px;margin:0 auto 14px;line-height:1.6;">在刷題或 Quick-Peek 彈窗按下右上角 <b>「☆ 收藏」</b> 或寫下個人筆記，題目就會自動依六大考綱／週次天數整理在此！</p>'
-            + '<button type="button" class="btn-primary" id="favGoStudyBtn">前往 Study 刷題收藏</button>'
+            + '<button type="button" class="btn-primary" id="favGoStudyBtn">前往刷題收藏</button>'
             + '</div>';
         } else {
           var gRes = buildFavoritesGroups(filtQuestions);
