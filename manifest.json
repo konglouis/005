@@ -1,0 +1,38 @@
+{
+  "name": "CCNA 200-301 All-in-One Anki Pro+",
+  "short_name": "CCNA Anki",
+  "description": "CCNA 200-301 雙題庫 Anki 記憶卡、IOS CLI Lab 模擬器、Pearson VUE 模擬考與離線 PWA 學習平台",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ECECF2",
+  "theme_color": "#0071E3",
+  "lang": "zh-Hant",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

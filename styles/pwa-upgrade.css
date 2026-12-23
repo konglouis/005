@@ -1,0 +1,263 @@
+/* =====================================================================
+   CCNA 200-301 All-in-One — PWA Upgrade, Splash Loader & Storage Health UI
+   ===================================================================== */
+
+/* ---------- 1. Non-intrusive PWA Update Banner ---------- */
+.pwa-update-banner {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-120%);
+  z-index: 9990;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px 10px 16px;
+  border-radius: 999px;
+  background: rgba(28, 28, 30, 0.92);
+  color: #FFFFFF;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.24), 0 0 0 1px rgba(255, 255, 255, 0.12);
+  font-size: 0.85rem;
+  font-weight: 600;
+  max-width: calc(100vw - 24px);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pwa-update-banner.open {
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.pwa-update-btn {
+  border: none;
+  border-radius: 999px;
+  background: #0A84FF;
+  color: #FFFFFF;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 6px 14px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pwa-update-btn:hover {
+  background: #0071E3;
+}
+
+.pwa-update-dismiss {
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.95rem;
+  cursor: pointer;
+  padding: 2px 6px;
+  line-height: 1;
+}
+
+/* ---------- 2. Storage Health, Offline Pack & Time-Machine Card ---------- */
+.pwa-health-card {
+  margin-top: 16px;
+}
+
+.pwa-health-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.pwa-net-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  background: rgba(52, 199, 89, 0.14);
+  color: #1F8A3B;
+}
+
+[data-theme="dark"] .pwa-net-pill {
+  color: #30D158;
+}
+
+.pwa-net-pill.offline {
+  background: rgba(255, 149, 0, 0.16);
+  color: #C96A00;
+}
+
+[data-theme="dark"] .pwa-net-pill.offline {
+  color: #FF9F0A;
+}
+
+.pwa-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.pwa-kpi-tile {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--bg-panel, #F3F4F8);
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.08));
+}
+
+.pwa-kpi-lbl {
+  font-size: 0.72rem;
+  color: var(--muted, #6E6E73);
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.pwa-kpi-val {
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--text, #1D1D1F);
+}
+
+.pwa-kpi-sub {
+  font-size: 0.72rem;
+  color: var(--muted, #6E6E73);
+  margin-top: 2px;
+}
+
+.pwa-section-box {
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--bg-panel, #F3F4F8);
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.08));
+  margin-top: 12px;
+}
+
+.pwa-section-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pwa-section-title {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--text, #1D1D1F);
+  margin-bottom: 3px;
+}
+
+.pwa-section-desc {
+  font-size: 0.78rem;
+  color: var(--muted, #6E6E73);
+  line-height: 1.45;
+}
+
+.pwa-prog-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(120, 120, 128, 0.18);
+  overflow: hidden;
+  margin-top: 10px;
+}
+
+.pwa-prog-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0071E3, #5856D6);
+  transition: width 0.2s ease;
+}
+
+.pwa-prog-fill.done {
+  background: linear-gradient(90deg, #34C759, #30B0C7);
+}
+
+.pwa-btn-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.pwa-snap-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.pwa-snap-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: var(--bg-surface, #FFFFFF);
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.08));
+}
+
+.pwa-snap-meta {
+  min-width: 0;
+  flex: 1 1 200px;
+}
+
+.pwa-snap-reason {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text, #1D1D1F);
+}
+
+.pwa-snap-sub {
+  font-size: 0.74rem;
+  color: var(--muted, #6E6E73);
+  margin-top: 2px;
+}
+
+.pwa-snap-acts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pwa-snap-restore {
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.12));
+  background: var(--bg-panel, #F3F4F8);
+  color: var(--text, #1D1D1F);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pwa-snap-restore.armed {
+  background: #FF9500;
+  color: #FFFFFF;
+  border-color: #FF9500;
+}
+
+.pwa-snap-del {
+  border: none;
+  background: transparent;
+  color: var(--muted, #8E8E93);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.pwa-snap-del:hover {
+  color: #FF3B30;
+  background: rgba(255, 59, 48, 0.1);
+}
