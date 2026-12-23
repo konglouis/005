@@ -3409,9 +3409,31 @@ window.__CCNA_START_APP__ = function () {
           : '<div class="decks-lib-banner jeremy"><div><div class="decks-lib-banner-t">📘 Jeremy\'s IT Lab 完整記憶卡（Days 01–63 · 2,038 張）</div><div class="decks-lib-banner-s">10 大主題模組 · 61 份每日 Anki 記憶卡 · 100% 雙語深度詳解與口訣</div></div><button type="button" class="btn-pill-sm" style="background:#007AFF;" data-libjump="JEREMY">只看 Jeremy</button></div>';
       }
       var wCards = all.filter(function (c) { return c.week === w.id; });
-      var practiced = wCards.filter(function (c) { var p = getCardProg(c.id); return p.state !== "new" || getErrorStats(c.id).total > 0; }).length;
-      var strong = wCards.filter(function (c) { var p = getCardProg(c.id); return p.state === "mastered" || p.reps >= 2; }).length;
+      var practiced = 0, strong = 0, wrongCntW = 0, goodSumW = 0, totalAnsW = 0;
+      wCards.forEach(function (c) {
+        var p = getCardProg(c.id);
+        var es = getErrorStats(c.id);
+        if (p.state !== "new" || es.total > 0) practiced++;
+        if (p.state === "mastered" || p.reps >= 2) strong++;
+        if (isActiveWrong(c.id)) wrongCntW++;
+        goodSumW += (p.goodCnt || 0) + (p.easyCnt || 0);
+        totalAnsW += es.total;
+      });
       var pct = wCards.length ? Math.round((practiced / wCards.length) * 100) : 0;
+      var masteryPctW = wCards.length ? Math.round((strong / wCards.length) * 100) : 0;
+      var accPctW = totalAnsW > 0 ? Math.round((goodSumW / totalAnsW) * 100) : null;
+      var wrongPctW = practiced > 0 ? Math.round((wrongCntW / practiced) * 100) : 0;
+      var pctPillsHTML = "";
+      if (practiced > 0) {
+        var accCls = accPctW === null ? "" : (accPctW >= 80 ? "acc-hi" : (accPctW >= 65 ? "acc-mid" : "acc-lo"));
+        pctPillsHTML = '<div class="wc-pct-row">'
+          + (accPctW !== null ? ('<span class="wc-pct-pill ' + accCls + '" title="Good + Easy ÷ 該模組總作答次數">正確率 ' + accPctW + '%</span>') : '')
+          + (wrongCntW > 0
+            ? ('<span class="wc-pct-pill wrong" title="目前活躍錯題 ÷ 已刷題數">錯題率 ' + wrongPctW + '% (' + wrongCntW + ')</span>')
+            : '<span class="wc-pct-pill acc-hi" title="目前沒有未克服錯題">錯題 0%</span>')
+          + '<span class="wc-pct-pill mastery" title="連對 ≥ 2 次或已精熟 ÷ 模組總題數">熟練 ' + masteryPctW + '%</span>'
+          + '</div>';
+      }
       var circ = 2 * Math.PI * 19;
       var dashOff = circ * (1 - pct / 100);
       var dayChips = w.days.map(function (d) {
@@ -3438,7 +3460,8 @@ window.__CCNA_START_APP__ = function () {
         + '<circle cx="24" cy="24" r="19" fill="none" stroke="' + w.color + '" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="' + circ.toFixed(1) + '" stroke-dashoffset="' + dashOff.toFixed(1) + '" transform="rotate(-90 24 24)" />'
         + '</svg><span class="ring-txt">' + pct + '%</span></div></div>'
         + '<div class="wc-days-mini">' + dayChips + '</div>'
-        + '<div class="wc-foot"><span class="wc-meta">已刷 ' + practiced + '/' + wCards.length + ' 題 · 熟練 ' + strong + '</span>'
+        + pctPillsHTML
+        + '<div class="wc-foot"><span class="wc-meta">已刷 ' + practiced + '/' + wCards.length + ' 題</span>'
         + '<button type="button" class="btn-pill-sm" data-bweek="' + w.id + '">開始刷題 →</button></div></div>';
     }).join("");
 
@@ -4031,11 +4054,21 @@ window.__CCNA_START_APP__ = function () {
       if (hArr.some(function (x) { return x.rating === 1 || x.rating === 2; })) monthWrongDays++;
     }
 
+    var allGoodSum = 0, allAnsSum = 0;
+    all.forEach(function (c) {
+      var p = getCardProg(c.id);
+      var es = getErrorStats(c.id);
+      allGoodSum += (p.goodCnt || 0) + (p.easyCnt || 0);
+      allAnsSum += es.total;
+    });
+    var overallAccPct = allAnsSum > 0 ? Math.round((allGoodSum / allAnsSum) * 100) : null;
+    var wrongRatePct = practicedCnt > 0 ? Math.round((wrongAll.length / practicedCnt) * 100) : 0;
+
     document.getElementById("statsKpiGrid").innerHTML =
-      '<div class="skpi-card"><div class="skpi-lbl">累計複習次數</div><div class="skpi-val">' + totalReviews + '</div><div class="skpi-sub">今日已完成 <b style="color:var(--accent);">' + todayCnt + '</b> 題</div></div>'
+      '<div class="skpi-card"><div class="skpi-lbl">累計複習次數</div><div class="skpi-val">' + totalReviews + '</div><div class="skpi-sub">今日 <b style="color:var(--accent);">' + todayCnt + '</b> 題' + (overallAccPct !== null ? (' · 總正確率 <b style="color:var(--green);">' + overallAccPct + '%</b>') : '') + '</div></div>'
       + '<div class="skpi-card"><div class="skpi-lbl">連續學習紀錄</div><div class="skpi-val" style="color:var(--amber);">🔥 ' + calcStreak() + ' 天</div><div class="skpi-sub">本月活躍 ' + monthActiveDays + ' 天</div></div>'
-      + '<div class="skpi-card"><div class="skpi-lbl">全庫刷題進度</div><div class="skpi-val" style="color:var(--green);">' + practicedPct + '%</div><div class="skpi-sub">已刷 ' + practicedCnt + ' / ' + all.length + ' 題 · 熟練 ' + masteredCnt + ' (' + masteredPct + '%)</div></div>'
-      + '<button type="button" class="skpi-card clickable" id="skpiWrongCard"><div class="skpi-lbl">目前錯題池</div><div class="skpi-val" style="color:' + (wrongAll.length ? 'var(--red)' : 'var(--green)') + ';">' + wrongAll.length + '</div><div class="skpi-sub">' + (wrongAll.length ? '點擊立即進入錯題本 →' : '目前 0 錯題，狀態滿分！') + '</div></button>';
+      + '<div class="skpi-card"><div class="skpi-lbl">全庫刷題進度</div><div class="skpi-val" style="color:var(--green);">' + practicedPct + '%</div><div class="skpi-sub">已刷 ' + practicedCnt + ' / ' + all.length + ' · 熟練 ' + masteredCnt + ' (' + masteredPct + '%)</div></div>'
+      + '<button type="button" class="skpi-card clickable" id="skpiWrongCard"><div class="skpi-lbl">目前錯題池</div><div class="skpi-val" style="color:' + (wrongAll.length ? 'var(--red)' : 'var(--green)') + ';">' + wrongAll.length + '</div><div class="skpi-sub">' + (wrongAll.length ? ('錯題率 <b style="color:var(--red);">' + wrongRatePct + '%</b>（佔已刷題）· 進入錯題本 →') : '錯題率 0%，狀態滿分！') + '</div></button>';
 
     document.getElementById("skpiWrongCard").addEventListener("click", function () { switchTab("wrong"); });
 

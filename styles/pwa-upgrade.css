@@ -576,3 +576,43 @@
   background: var(--bg-panel);
   border: 1px solid var(--border);
 }
+
+/* ---------- 4. Deck Card Multi-Percentage Breakdown Pills ---------- */
+.wc-pct-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.wc-pct-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border: 1px solid var(--border);
+  background: var(--bg-inset);
+  color: var(--muted);
+}
+.wc-pct-pill.acc-hi {
+  background: var(--green-bg);
+  border-color: var(--green-border, transparent);
+  color: var(--green);
+}
+.wc-pct-pill.acc-mid {
+  background: var(--amber-bg);
+  border-color: var(--amber-border, transparent);
+  color: var(--amber);
+}
+.wc-pct-pill.acc-lo, .wc-pct-pill.wrong {
+  background: var(--red-bg);
+  border-color: var(--red-border, transparent);
+  color: var(--red);
+}
+.wc-pct-pill.mastery {
+  background: var(--accent-soft);
+  border-color: var(--accent-border, transparent);
+  color: var(--accent-text, var(--accent));
+}
