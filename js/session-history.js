@@ -251,9 +251,16 @@ window.__CCNA_START_SESSIONS__ = function () {
     var info = inferStudyMode(ctx || {});
     var sess = findSessionById(activeSessionId);
 
+    var scVal = (ctx && ctx.activeScope && ctx.activeScope.value) ? String(ctx.activeScope.value) : "";
+    var isResumedSameSession = Boolean(sess && scVal.indexOf("RESUME_") === 0 && Array.isArray(sess.cardIds) && sess.cardIds.indexOf(card.id) !== -1);
+
     var shouldCreateNew = false;
     if (!sess) {
       shouldCreateNew = true;
+    } else if (isResumedSameSession) {
+      shouldCreateNew = false;
+    } else if (sess.modeGroup === "WB_DRILL" && Array.isArray(sess.cardIds) && sess.cardIds.indexOf(card.id) !== -1 && (now - (Number(sess.updatedAt) || 0)) < 12 * 3600 * 1000) {
+      shouldCreateNew = false;
     } else if (sess.modeKey !== info.modeKey) {
       shouldCreateNew = true;
     } else if (sess.modeGroup === "STUDY" && sess.scopeLabel !== info.scopeLabel) {

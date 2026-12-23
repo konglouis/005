@@ -3409,9 +3409,9 @@ window.__CCNA_START_APP__ = function () {
           : '<div class="decks-lib-banner jeremy"><div><div class="decks-lib-banner-t">📘 Jeremy\'s IT Lab 完整記憶卡（Days 01–63 · 2,038 張）</div><div class="decks-lib-banner-s">10 大主題模組 · 61 份每日 Anki 記憶卡 · 100% 雙語深度詳解與口訣</div></div><button type="button" class="btn-pill-sm" style="background:#007AFF;" data-libjump="JEREMY">只看 Jeremy</button></div>';
       }
       var wCards = all.filter(function (c) { return c.week === w.id; });
+      var practiced = wCards.filter(function (c) { var p = getCardProg(c.id); return p.state !== "new" || getErrorStats(c.id).total > 0; }).length;
       var strong = wCards.filter(function (c) { var p = getCardProg(c.id); return p.state === "mastered" || p.reps >= 2; }).length;
-      var enriched = wCards.filter(function (c) { return Boolean(c.enriched || c.zh_q); }).length;
-      var pct = wCards.length ? Math.round((strong / wCards.length) * 100) : 0;
+      var pct = wCards.length ? Math.round((practiced / wCards.length) * 100) : 0;
       var circ = 2 * Math.PI * 19;
       var dashOff = circ * (1 - pct / 100);
       var dayChips = w.days.map(function (d) {
@@ -3438,8 +3438,8 @@ window.__CCNA_START_APP__ = function () {
         + '<circle cx="24" cy="24" r="19" fill="none" stroke="' + w.color + '" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="' + circ.toFixed(1) + '" stroke-dashoffset="' + dashOff.toFixed(1) + '" transform="rotate(-90 24 24)" />'
         + '</svg><span class="ring-txt">' + pct + '%</span></div></div>'
         + '<div class="wc-days-mini">' + dayChips + '</div>'
-        + '<div class="wc-foot"><span class="wc-meta">' + wCards.length + ' 題 · 已雙語精譯 ' + enriched + '</span>'
-        + '<button type="button" class="btn-pill-sm" data-bweek="' + w.id + '">Study ' + w.id + ' →</button></div></div>';
+        + '<div class="wc-foot"><span class="wc-meta">已刷 ' + practiced + '/' + wCards.length + ' 題 · 熟練 ' + strong + '</span>'
+        + '<button type="button" class="btn-pill-sm" data-bweek="' + w.id + '">開始刷題 →</button></div></div>';
     }).join("");
 
     host.querySelectorAll("[data-bweek]").forEach(function (b) {
@@ -4011,6 +4011,8 @@ window.__CCNA_START_APP__ = function () {
     if (!calSelectedDate) calSelectedDate = todayStr;
 
     // 1. Top 4 KPI Cards
+    var practicedCnt = all.filter(function (c) { var p = getCardProg(c.id); return p.state !== "new" || getErrorStats(c.id).total > 0; }).length;
+    var practicedPct = all.length ? Math.round((practicedCnt / all.length) * 100) : 0;
     var masteredCnt = all.filter(function (c) { var p = getCardProg(c.id); return p.state === "mastered" || p.reps >= 2; }).length;
     var masteredPct = all.length ? Math.round((masteredCnt / all.length) * 100) : 0;
     var wrongAll = all.filter(function (c) { return isActiveWrong(c.id); });
@@ -4032,7 +4034,7 @@ window.__CCNA_START_APP__ = function () {
     document.getElementById("statsKpiGrid").innerHTML =
       '<div class="skpi-card"><div class="skpi-lbl">累計複習次數</div><div class="skpi-val">' + totalReviews + '</div><div class="skpi-sub">今日已完成 <b style="color:var(--accent);">' + todayCnt + '</b> 題</div></div>'
       + '<div class="skpi-card"><div class="skpi-lbl">連續學習紀錄</div><div class="skpi-val" style="color:var(--amber);">🔥 ' + calcStreak() + ' 天</div><div class="skpi-sub">本月活躍 ' + monthActiveDays + ' 天</div></div>'
-      + '<div class="skpi-card"><div class="skpi-lbl">全庫熟練度</div><div class="skpi-val" style="color:var(--green);">' + masteredPct + '%</div><div class="skpi-sub">' + masteredCnt + ' / ' + all.length + ' 題已掌握</div></div>'
+      + '<div class="skpi-card"><div class="skpi-lbl">全庫刷題進度</div><div class="skpi-val" style="color:var(--green);">' + practicedPct + '%</div><div class="skpi-sub">已刷 ' + practicedCnt + ' / ' + all.length + ' 題 · 熟練 ' + masteredCnt + ' (' + masteredPct + '%)</div></div>'
       + '<button type="button" class="skpi-card clickable" id="skpiWrongCard"><div class="skpi-lbl">目前錯題池</div><div class="skpi-val" style="color:' + (wrongAll.length ? 'var(--red)' : 'var(--green)') + ';">' + wrongAll.length + '</div><div class="skpi-sub">' + (wrongAll.length ? '點擊立即進入錯題本 →' : '目前 0 錯題，狀態滿分！') + '</div></button>';
 
     document.getElementById("skpiWrongCard").addEventListener("click", function () { switchTab("wrong"); });
