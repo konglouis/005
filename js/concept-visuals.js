@@ -789,6 +789,7 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
     return {
       id: "CLI_DISSECTOR",
       badge: L("IOS 指令解剖 · ", "IOS CLI · ") + modeName,
+      meta: { promptStr: promptStr, primaryCmd: stripMd(primaryRaw), modeName: modeName },
       tab2Label: L("💡 白話精講", "💡 Plain Breakdown"),
       svg: svg,
       tab2HTML: buildCardPlainHTML(c, {
@@ -4048,6 +4049,13 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
         + "</div>";
     }
 
+    if (window.__CCNA_MICRO_LABS__ && typeof window.__CCNA_MICRO_LABS__.buildHTML === "function") {
+      return window.__CCNA_MICRO_LABS__.buildHTML(c, vis, {
+        L: L, esc: esc, stripMd: stripMd, toBin8: toBin8, toBinN: toBinN,
+        getLang: function () { return activeLang; }
+      }) || "";
+    }
+
     return "";
   }
 
@@ -4223,6 +4231,11 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
         btn.addEventListener("click", function () { lab.setAttribute("data-step", this.getAttribute("data-v6c-step")); renderV6c(); });
       });
       renderV6c();
+    } else if (window.__CCNA_MICRO_LABS__ && typeof window.__CCNA_MICRO_LABS__.wire === "function") {
+      window.__CCNA_MICRO_LABS__.wire(cardEl, {
+        L: L, esc: esc, stripMd: stripMd, toBin8: toBin8, toBinN: toBinN,
+        getLang: function () { return activeLang; }
+      });
     }
   }
 
