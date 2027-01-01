@@ -6719,43 +6719,171 @@ window.__CCNA_START_APP__ = function () {
      v31 ASK AI (GEMINI DIRECT CONVERSATION) ENGINE
      ============================================================ */
   var AI_ANGLE_PRESETS = [
-    { id: "VISUAL", label: "🎨 圖解與生活比喻", intro: "我看了這題 CCNA 200-301 還是有點抽象。請用「1) 清晰 ASCII 流程／拓樸圖解 ＋ 2) 貼近日常的生活化比喻 ＋ 3) 一步步拆解為什麼正解對、其他選項錯在哪」的方式教我，讓我一眼真正看懂觀念：" },
-    { id: "SIMPLE", label: "🧠 白話新手拆解", intro: "我看了這題 CCNA 200-301 的翻譯與解析還是不太懂。請用「白話比喻＋從底層原理一步步拆解」的方式教我，讓我真正懂為什麼正解是它、其他選項錯在哪裡，並給我一個考場秒殺判斷法：" },
-    { id: "MISTAKE", label: "🔍 幫我抓出選錯盲點", intro: "我在這題 CCNA 200-301 卡關了（尤其容易選錯干擾項）。請直接針對「我的選擇 vs. 正確答案」幫我找出觀念盲點與最容易混淆的陷阱：" },
-    { id: "CLI", label: "💻 實務 CLI 與排錯", intro: "請結合 Cisco IOS 真實設備實務、CLI 設定與 show 驗證指令的輸出邏輯，幫我徹底搞懂這題 CCNA 200-301 考題：" },
-    { id: "COMPARE", label: "🧩 考點對比與記憶口訣", intro: "請幫我把這題 CCNA 200-301 涉及的網路協定／觀念整理成「清晰對照表＋一句考場記憶口訣」，讓我下次看到同類題能 5 秒內答對：" }
+    {
+      id: "VISUAL",
+      label: "🎨 圖解與生活比喻",
+      intro: "請扮演一位擅長把複雜網路觀念講得超清楚的 CCNA 200-301 資深教練。我對以下這題還是覺得抽象，請你**詳細、一步一步、圖文並茂地**教會我：",
+      tasks: [
+        "【1】清晰 ASCII 圖解：畫出這題涉及的拓樸圖、封包流向、位元／表頭結構或狀態機流程，標出關鍵介面、IP、遮罩、埠號與方向。",
+        "【2】貼近日常的生活比喻：用 1 個一聽就懂的比喻對照底層網路原理，說明為什麼協定要這樣設計。",
+        "【3】完整逐步推導：從題幹關鍵字開始，一步步推演到正解（不要跳步驟；若是路由／子網題請列出完整區間與計算）。",
+        "【4】考場秒殺判斷法與易混淆陷阱：告訴我下次看到哪些關鍵字能 5 秒鎖定答案，以及最常讓人踩雷的誤區。",
+        "【5】核心重點總整理：用 3 條簡潔精準的速記結論幫我牢牢記住。"
+      ]
+    },
+    {
+      id: "SIMPLE",
+      label: "🧠 白話新手拆解",
+      intro: "請扮演一位對初學者極度有耐心的 CCNA 200-301 家教。請假設我是零基礎新手，用**最白話、不省略任何名詞解釋**的方式徹底拆解這題：",
+      tasks: [
+        "【1】關鍵術語字典：先把題幹和選項裡出現的所有英文專有名詞與縮寫逐一用白話解釋（例如是什麼、幹嘛用）。",
+        "【2】從第一原理講起：用日常語言解釋這項技術想解決什麼問題，以及它實際怎麼運作。",
+        "【3】帶我讀懂題目：逐句翻譯並圈出決定答案的「關鍵線索字」，再一步步推導出正確答案。",
+        "【4】3 行考前急救卡：濃縮成 3 句下次考前 10 秒就能回想起來的規則。"
+      ]
+    },
+    {
+      id: "MISTAKE",
+      label: "🔍 幫我抓出選錯盲點",
+      intro: "請扮演一位精準診斷錯誤的 CCNA 200-301 衝刺教練。我在這題容易卡關或選錯干擾項，請幫我做**深度錯因診斷**：",
+      tasks: [
+        "【1】直擊盲點：對比「我選的答案（或常見誤選）vs. 官方正解」，精準指出我最可能誤解了哪個前提或邊界條件。",
+        "【2】陷阱字眼拆解：指出題幹裡哪一個單字、數字或條件一旦改變，答案就會翻轉成另一個選項。",
+        "【3】判斷決策樹（A vs. B）：整理一個「遇到 X → 選 A；遇到 Y → 選 B」的清晰流程或對照表。",
+        "【4】同類雙胞胎題提醒：補充 CCNA 200-301 考試中最常和這題搞混的類似題型與分辨方法。"
+      ]
+    },
+    {
+      id: "CLI",
+      label: "💻 實務 CLI 與排錯",
+      intro: "請扮演一位擁有 10 年經驗的 Cisco CCNP/CCIE 網路工程師，結合**真實設備設定、CLI 輸出與排錯邏輯**帶我徹底吃透這題：",
+      tasks: [
+        "【1】實務情境與原理：說明這個考點在真實企業網路中怎麼運作、為什麼工程師會需要它。",
+        "【2】完整設定指令範例：列出相關的 Cisco IOS 指令（含提示字元 `>`、`#`、`(config)#`、`(config-if)#`），並逐一解釋每個參數。",
+        "【3】驗證與排錯輸出：提供對應的 `show` 驗證指令與關鍵輸出欄位，對照「正常狀態 vs. 故障狀態」怎麼一眼看出問題。",
+        "【4】排錯 CheckList：整理實務與考場 Sim 題中 3～5 步標準檢查順序。"
+      ]
+    },
+    {
+      id: "COMPARE",
+      label: "🧩 考點對比與記憶口訣",
+      intro: "請扮演一位擅長考點系統化的 CCNA 200-301 講義作者。請把這題涉及的核心概念與所有容易混淆的相關協定，整理成**完整對比講義**：",
+      tasks: [
+        "【1】完整 Markdown 對照表：橫向比較相關協定／技術的關鍵維度（預設值、AD、Port 號、封包/狀態、作用範圍、適用情境、最大限制）。",
+        "【2】差異關鍵字速查：條列每個概念「一出現就秒選它」的專屬關鍵字。",
+        "【3】好記的記憶口訣：設計 1～2 句簡短順口的中英文記憶法，讓我背一次就不容易忘。",
+        "【4】本題實戰套用：直接用這張表回頭解一次這題，示範怎麼快速排除所有錯誤選項。"
+      ]
+    }
   ];
+
+  var AI_BOOSTER_CHIPS = [
+    {
+      id: "ALL_OPTS",
+      label: "+ 每個選項逐一拆解",
+      rule: "選項逐一剖析：請務必針對每一個選項（包含所有錯誤選項）逐條說明「錯在哪裡」，以及「題目要怎麼改」該選項才會變成正解。"
+    },
+    {
+      id: "ASCII_DIAG",
+      label: "+ 畫出 ASCII 圖解",
+      rule: "ASCII 視覺圖解：請用清晰的文字方框與箭頭畫出拓樸、封包流向、狀態機或位元／表頭結構圖，標出關鍵 IP、介面、埠號或狀態。"
+    },
+    {
+      id: "STEP_MATH",
+      label: "+ 完整計算／二進位步驟",
+      rule: "完整推算過程：凡涉及 IPv4/IPv6 子網切分、二進位換算、區塊大小（Block Size）、Wildcard、AD/Metric 或最長前綴比對，請逐步列出算式、起訖範圍與廣播位址，切勿跳步。"
+    },
+    {
+      id: "REAL_CLI",
+      label: "+ 補上 IOS 實戰指令",
+      rule: "實務 CLI 補充：請附上本題對應的 Cisco IOS 設定指令與驗證用 `show` 指令範例，並說明輸出中應該盯著哪一行看。"
+    },
+    {
+      id: "MINI_QUIZ",
+      label: "+ 附 1 題變形微測驗",
+      rule: "變形微測驗驗收：講解完畢後，請額外出一題「同考點但換數字／換情境」的 CCNA 練習題（把答案與解析放在最底部「---」分隔線下方），讓我立刻自我驗收。"
+    }
+  ];
+
   var activeAiAngle = "VISUAL";
+  var activeAiBoosters = { ALL_OPTS: true, ASCII_DIAG: true, MINI_QUIZ: true };
   var activeAiCard = null;
   var activeAiSelOrig = [];
   var activeAiOptOrder = null;
 
-  function buildAiQuestionPrompt(c, angleId, customFollowUp, selOrig, optOrder) {
+  function stripPromptMd(s) {
+    return String(s || "").replace(/\*\*([^*]+)\*\*/g, "$1").trim();
+  }
+
+  function buildAiQuestionPrompt(c, angleId, customFollowUp, selOrig, optOrder, boostersMap) {
     var preset = AI_ANGLE_PRESETS[0];
     for (var i = 0; i < AI_ANGLE_PRESETS.length; i++) {
       if (AI_ANGLE_PRESETS[i].id === angleId) { preset = AI_ANGLE_PRESETS[i]; break; }
     }
+    var useBoosters = (boostersMap && typeof boostersMap === "object") ? boostersMap : activeAiBoosters;
     var wm = getWeekDayMeta(c);
     var sp = splitExhibitQuestion(c.en_q || "");
+    var es = (typeof getErrorStats === "function" && c.id) ? getErrorStats(c.id) : { total: 0, wrong: 0, pct: 0 };
+    var myNote = (typeof getCardNote === "function" && c.id) ? getCardNote(c.id).trim() : "";
+
+    var isMcq = Boolean(c.options && c.options.length);
+    var isDd = Boolean(c.is_dd && c.dd_visual);
+    var isSim = Boolean(c.is_sim);
+    var qTypeLabel = isDd
+      ? "拖拉配對題（Drag & Drop）"
+      : (isSim
+        ? "CLI 實作模擬題（Simulation Lab）"
+        : (isMcq
+          ? ((c.multi || (c.answer && c.answer.length > 1)) ? ("多選題（選 " + (c.answer ? c.answer.length : 2) + " 項）") : "單選題")
+          : "主動回憶記憶卡（Flashcard）"));
+    if (c.exhibit) qTypeLabel += " · 含原題附圖（若我有同時貼上圖片，請優先對照圖片判讀）";
+
     var lines = [];
     lines.push(preset.intro);
     lines.push("");
-    lines.push("【題目資訊】" + (c.badge || "") + (c.ref ? " (" + c.ref + ")" : "") + " · " + wm.shortBadge + " · " + (c.topic || ""));
+    lines.push("════════════════════════════");
+    lines.push("【題目完整資訊】");
+    lines.push("• 題號／出處：" + (c.badge || "") + (c.ref ? " (" + c.ref + ")" : "") + (c.vote ? " · " + c.vote : ""));
+    lines.push("• 所屬單元：" + wm.shortBadge + (c.deckLabel ? " · " + c.deckLabel : ""));
+    if (c.topic) lines.push("• 考點主題：" + c.topic);
+    lines.push("• 題型：" + qTypeLabel);
+    if (es && es.total > 0) {
+      lines.push("• 我的作答紀錄：已練習 " + es.total + " 次，答錯／困難 " + es.wrong + " 次（錯誤率 " + es.pct + "%）— 請特別針對易錯觀念講細一點！");
+    }
+
+    lines.push("");
     lines.push("【英文題幹】");
     lines.push(sp.stem || c.en_q || "");
-    if (sp.ocr) {
+    if (c.zh_q && String(c.zh_q).trim()) {
       lines.push("");
-      lines.push("【附圖／終端機輸出 (OCR)】");
+      lines.push("【中文題幹】");
+      lines.push(stripPromptMd(c.zh_q));
+    }
+    if (c.sim_topo && String(c.sim_topo).trim()) {
+      lines.push("");
+      lines.push("【拓樸摘要（Topology）】");
+      lines.push(String(c.sim_topo).trim());
+    }
+    if (sp.ocr && String(sp.ocr).trim()) {
+      lines.push("");
+      lines.push("【附圖／終端機輸出（OCR）】");
       lines.push(sp.ocr);
     }
-    if (c.options && c.options.length) {
+
+    if (isMcq) {
       var ord = (optOrder && optOrder.length === c.options.length) ? optOrder : c.options.map(function (_, idx) { return idx; });
       lines.push("");
-      lines.push("【選項】");
+      lines.push("【完整選項與作答對照】");
       ord.forEach(function (oi, dp) {
         var opt = c.options[oi];
         if (!opt) return;
-        lines.push(LETTERS[dp] + ". " + cleanOpt(opt.en));
+        var enTxt = cleanOpt(opt.en || "");
+        var zhTxt = opt.zh ? cleanOpt(opt.zh) : "";
+        var line = LETTERS[dp] + ". " + enTxt;
+        if (zhTxt && zhTxt.toLowerCase() !== enTxt.toLowerCase()) {
+          line += "（中文：" + zhTxt + "）";
+        }
+        lines.push(line);
       });
       if (selOrig && selOrig.length) {
         var myLs = selOrig.map(function (oi) {
@@ -6774,40 +6902,119 @@ window.__CCNA_START_APP__ = function () {
         }).join(" / ");
         lines.push("【官方正解】" + ansLs);
       }
-    } else if (c.is_dd && c.dd_visual) {
+      if (Array.isArray(c.opt_notes) && c.opt_notes.length) {
+        var noteLines = [];
+        ord.forEach(function (oi, dp) {
+          var rawN = c.opt_notes[oi];
+          if (!rawN) return;
+          var nTxt = typeof rawN === "string" ? rawN : (rawN.zh || rawN.en || "");
+          nTxt = stripPromptMd(nTxt);
+          if (nTxt) noteLines.push("- " + LETTERS[dp] + "：" + nTxt);
+        });
+        if (noteLines.length) {
+          lines.push("");
+          lines.push("【題庫逐項提示（參考用，請幫我更深入白話展開）】");
+          lines.push(noteLines.join("\n"));
+        }
+      }
+    } else if (isDd) {
       lines.push("");
       lines.push("【拖拉題正確配對】");
       var v = c.dd_visual;
       if (v.mode === "pairs" && v.pairs) {
-        v.pairs.forEach(function (p) { lines.push("- " + p.left + "  -->  " + p.right); });
+        v.pairs.forEach(function (p) {
+          var lTxt = p.left + (p.left_zh && p.left_zh !== p.left ? "（" + p.left_zh + "）" : "");
+          var rTxt = p.right + (p.right_zh && p.right_zh !== p.right ? "（" + p.right_zh + "）" : "");
+          lines.push("- " + lTxt + "  -->  " + rTxt);
+        });
       } else if (v.mode === "buckets" && v.buckets) {
         v.buckets.forEach(function (b) {
-          lines.push("[" + b.title + "] " + (b.items || []).map(function (it) { return it.en; }).join(" ; "));
+          var bTitle = b.title + (b.title_zh && b.title_zh !== b.title ? "（" + b.title_zh + "）" : "");
+          var bItems = (b.items || []).map(function (it) {
+            return it.en + (it.zh && it.zh !== it.en ? "（" + it.zh + "）" : "");
+          }).join(" ； ");
+          lines.push("• [" + bTitle + "] " + bItems);
         });
       } else if (v.mode === "steps" && v.steps) {
-        v.steps.forEach(function (st, idx) { lines.push((idx + 1) + ". " + st.en); });
+        v.steps.forEach(function (st, idx) {
+          lines.push((idx + 1) + ". " + st.en + (st.zh && st.zh !== st.en ? "（" + st.zh + "）" : ""));
+        });
       }
       if (v.distractors && v.distractors.length) {
-        lines.push("【干擾項（不應拖入）】" + v.distractors.join(" ; "));
+        lines.push("【干擾項（不應拖入）】" + v.distractors.join(" ； "));
       }
-    } else if (c.ans_en || c.core_en) {
+    } else if (c.ans_en || c.ans_zh || c.core_en) {
       lines.push("");
       lines.push("【記憶卡標準解答】");
-      lines.push(String(c.ans_en || c.core_en || ""));
-      if (c.ans_zh) lines.push("中文解答：" + String(c.ans_zh));
+      if (c.ans_en || c.core_en) lines.push(stripPromptMd(c.ans_en || c.core_en));
+      if (c.ans_zh && String(c.ans_zh).trim()) lines.push("中文解答：" + stripPromptMd(c.ans_zh));
     }
-    if (c.core_zh) {
+
+    if ((c.core_zh && String(c.core_zh).trim()) || (c.core_en && String(c.core_en).trim())) {
       lines.push("");
-      lines.push("【目前題庫詳解（我還是有疑惑的部分）】");
-      lines.push(String(c.core_zh).replace(/\*\*/g, "").slice(0, 520));
+      lines.push("【目前題庫詳解（我還想聽更詳細、更白話的拆解）】");
+      if (c.core_zh && String(c.core_zh).trim()) lines.push("中文：" + stripPromptMd(c.core_zh));
+      if (c.core_en && String(c.core_en).trim() && (!c.ans_en || String(c.core_en).trim() !== String(c.ans_en).trim())) {
+        lines.push("英文：" + stripPromptMd(c.core_en).slice(0, 1200));
+      }
+    }
+    if ((c.trap_zh && String(c.trap_zh).trim()) || (c.trap_en && String(c.trap_en).trim())) {
+      lines.push("");
+      lines.push("【題庫標記的考場陷阱／速算提示】");
+      lines.push(stripPromptMd(c.trap_zh || c.trap_en));
+    }
+    if (c.cli && String(c.cli).trim()) {
+      lines.push("");
+      lines.push("【相關 CLI 指令／規格摘要】");
+      lines.push(String(c.cli).trim());
+    }
+    if (myNote) {
+      lines.push("");
+      lines.push("【我自己的個人筆記】");
+      lines.push(myNote);
     }
     if (customFollowUp && customFollowUp.trim()) {
       lines.push("");
       lines.push("【我最想特別追問的點】");
       lines.push(customFollowUp.trim());
     }
+
+    // Build detailed, question-type-aware response requirements
+    var reqs = (preset.tasks || []).slice();
+    var blobLower = [c.topic || "", c.en_q || "", c.core_en || "", c.cli || ""].join(" ").toLowerCase();
+    var isMathOrRoute = /\b(subnet|vlsm|cidr|broadcast|wildcard|binary|longest prefix|routing table|show ip route|metric|cost|bandwidth)\b|\/\d{1,2}\b/.test(blobLower);
+    var isCliTopic = isSim || Boolean(c.cli && String(c.cli).trim()) || /\b(command|configure|show |switchport|router |interface )\b/.test(blobLower);
+
+    if (isMcq) {
+      var hasAllOpts = reqs.some(function (r) { return r.indexOf("每個選項") !== -1 || r.indexOf("錯誤選項") !== -1; });
+      if (!hasAllOpts && !useBoosters.ALL_OPTS) {
+        reqs.push("【選項分析】請簡要說明為什麼正解成立，以及其餘錯誤選項各自錯在哪裡。");
+      }
+    }
+    if (isDd) {
+      reqs.push("【配對逐項說明】請逐條解釋每個配對／分類的判斷依據，以及干擾項為何不能放入。");
+    }
+    if (isMathOrRoute && !useBoosters.STEP_MATH) {
+      reqs.push("【計算／範圍驗證】本題涉及 IP／遮罩／路由前綴比對，請明確寫出每個相關網段的區塊大小（Block Size）、Network ID、可用 IP 範圍與 Broadcast ID。");
+    }
+    if (isCliTopic && angleId !== "CLI" && !useBoosters.REAL_CLI) {
+      reqs.push("【指令補充】請順便解釋本題相關 Cisco IOS 指令的意思與輸出中要看哪一欄。");
+    }
+
+    AI_BOOSTER_CHIPS.forEach(function (ch) {
+      if (useBoosters && useBoosters[ch.id]) {
+        reqs.push("【追加要求】" + ch.rule);
+      }
+    });
+
     lines.push("");
-    lines.push("請用繁體中文回答，關鍵網路專有名詞保留英文。");
+    lines.push("════════════════════════════");
+    lines.push("【請你依照以下架構詳細回答】");
+    reqs.forEach(function (r) {
+      lines.push("• " + r);
+    });
+    lines.push("");
+    lines.push("回答風格要求：請用繁體中文回答，關鍵網路專有名詞、協定與 Cisco IOS 指令保留英文；請寫得詳盡易懂、分段清楚（善用標題、表格與項目符號），不要只給簡短結論，務必讓我徹底理解底層原理！");
     return lines.join("\n");
   }
 
@@ -7142,9 +7349,19 @@ window.__CCNA_START_APP__ = function () {
       + '</div>'
       + '<label class="field-lbl" for="aiCustomQInp">2 · 補充你卡住的地方（選填，即時加入下方提問稿）</label>'
       + '<input type="text" id="aiCustomQInp" placeholder="例如：為什麼不能選 A？/ 這裡的 /28 子網怎麼算的？" />'
+      + '<div class="ai-booster-wrap">'
+      + '<div class="ai-booster-lbl">追加深度要求（點擊開關，即時更新下方提問稿）：</div>'
+      + '<div class="ai-booster-row" id="aiBoosterRow">'
+      + AI_BOOSTER_CHIPS.map(function (ch) {
+          return '<button type="button" class="ai-booster-chip ' + (activeAiBoosters[ch.id] ? 'active' : '') + '" data-ai-booster="' + ch.id + '">' + ch.label + '</button>';
+        }).join("")
+      + '</div></div>'
       + mediaSectionHTML
+      + '<div class="ai-prompt-head">'
       + '<label class="field-lbl" for="aiPromptArea">' + (hasAnyImg ? '4' : '3') + ' · 自動生成的完整提問文字（可自由微調）</label>'
-      + '<textarea id="aiPromptArea" class="ai-prompt-pre">' + esc(initPrompt) + '</textarea>'
+      + '<span class="ai-prompt-meta" id="aiPromptMeta">共 ' + initPrompt.length + ' 字 · 完整題幹／選項／詳解／陷阱</span>'
+      + '</div>'
+      + '<textarea id="aiPromptArea" class="ai-prompt-pre" rows="10">' + esc(initPrompt) + '</textarea>'
       + actionsHTML;
 
     document.getElementById("askAiModal").classList.add("open");
@@ -7232,14 +7449,25 @@ window.__CCNA_START_APP__ = function () {
 
     function refreshPromptBox() {
       var cf = document.getElementById("aiCustomQInp") ? document.getElementById("aiCustomQInp").value : "";
+      var nextTxt = buildAiQuestionPrompt(activeAiCard, activeAiAngle, cf, activeAiSelOrig, activeAiOptOrder, activeAiBoosters);
       var area = document.getElementById("aiPromptArea");
-      if (area) area.value = buildAiQuestionPrompt(activeAiCard, activeAiAngle, cf, activeAiSelOrig, activeAiOptOrder);
+      if (area) area.value = nextTxt;
+      var metaEl = document.getElementById("aiPromptMeta");
+      if (metaEl) metaEl.textContent = "共 " + nextTxt.length + " 字 · 完整題幹／選項／詳解／陷阱";
     }
 
     body.querySelectorAll("[data-ai-angle]").forEach(function (b) {
       b.addEventListener("click", function () {
         activeAiAngle = this.getAttribute("data-ai-angle");
         body.querySelectorAll("[data-ai-angle]").forEach(function (x) { x.classList.toggle("active", x.getAttribute("data-ai-angle") === activeAiAngle); });
+        refreshPromptBox();
+      });
+    });
+    body.querySelectorAll("[data-ai-booster]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var bid = this.getAttribute("data-ai-booster");
+        activeAiBoosters[bid] = !activeAiBoosters[bid];
+        this.classList.toggle("active", Boolean(activeAiBoosters[bid]));
         refreshPromptBox();
       });
     });

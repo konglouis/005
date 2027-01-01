@@ -843,3 +843,62 @@
     text-align: center;
   }
 }
+
+/* ---------- 6. Ask AI Detailed Prompt Booster Chips & Preview Meta ---------- */
+.ai-booster-wrap {
+  margin: 8px 0 12px;
+}
+.ai-booster-lbl {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.ai-booster-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ai-booster-chip {
+  border: 1px solid var(--border-strong, var(--border));
+  background: var(--bg-panel, var(--bg-inset));
+  color: var(--text-2, var(--text));
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-size: 0.73rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+.ai-booster-chip:hover {
+  border-color: var(--accent-border, var(--accent));
+}
+.ai-booster-chip.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-text, var(--accent));
+}
+.ai-prompt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 5px;
+}
+.ai-prompt-head .field-lbl {
+  margin-bottom: 0;
+}
+.ai-prompt-meta {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--accent-text, var(--accent));
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border, transparent);
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+#askAiModalBody .ai-prompt-pre {
+  min-height: 210px;
+}
