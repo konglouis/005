@@ -23,11 +23,11 @@ window.__CCNA_START_APP__ = function () {
 
   var QUEUE_MODE_META = {
     DUE: {
-      chip: "⏱ Anki 排程",
+      chip: "🧠 智慧優先",
       cls: "q-due",
-      title: "⏱ Anki 智慧排程（Anki Due）",
-      desc: "依據 SM-2 遺忘曲線，只推送「尚未作答的新題」與「今日到期應複習題」；按 Good / Easy 會自動排入未來日期。",
-      fit: "最適合：每日按 Day 01–63 進度穩定累積長期記憶"
+      title: "🧠 智慧優先排程（Anki Due）",
+      desc: "智慧排序：將「逾期／學習中弱點」排在最前面，接著推進「尚未刷過的新題」，並自動略過尚未到期的穩固題。",
+      fit: "最適合：把有限時間優先花在最容易忘記與最新進度的題目"
     },
     CRAM: {
       chip: "📚 全量衝刺",
@@ -42,6 +42,13 @@ window.__CCNA_START_APP__ = function () {
       title: "🔥 純錯題特訓（Wrong Only）",
       desc: "只過濾出目前範圍內曾按過 Again 或 Hard 的弱點題目，讓你把時間 100% 集中在真正的弱項。",
       fit: "最適合：週日總複習、考前弱點清倉"
+    },
+    CORRECT: {
+      chip: "✅ 已答對",
+      cls: "q-correct",
+      title: "✅ 已答對複習（Correct）",
+      desc: "只篩選此範圍內已答對且不在活躍錯題池的題目，並由記憶間隔最短、最容易遺忘的題目優先複習鞏固。",
+      fit: "最適合：考前驗證熟題不翻車、鞏固長期記憶"
     }
   };
 
@@ -1472,6 +1479,7 @@ window.__CCNA_START_APP__ = function () {
   var activeLib = "ALL"; // "ALL" | "EXAM" | "JEREMY"
   var activeScope = { type: "WEEK", value: "W1" };
   var activeQueueMode = "CRAM";
+  var lastRegularScope = { type: "WEEK", value: "W1" };
   var wrongGroupMode = "SEVERITY"; // TOPIC | SEVERITY | WEEK
   var expandedWeeks = { W1: true, JW1: true };
 
@@ -1715,7 +1723,7 @@ window.__CCNA_START_APP__ = function () {
       allCards.forEach(function (c) { byId[c.id] = c; });
 
       if (s.activeLib === "ALL" || s.activeLib === "EXAM" || s.activeLib === "JEREMY") activeLib = s.activeLib;
-      if (s.activeQueueMode === "DUE" || s.activeQueueMode === "CRAM" || s.activeQueueMode === "WRONG") activeQueueMode = s.activeQueueMode;
+      if (s.activeQueueMode === "DUE" || s.activeQueueMode === "CRAM" || s.activeQueueMode === "WRONG" || s.activeQueueMode === "CORRECT") activeQueueMode = s.activeQueueMode;
       if (s.expandedWeeks && typeof s.expandedWeeks === "object") expandedWeeks = s.expandedWeeks;
       if (typeof s.wordTapMode === "boolean") wordTapMode = s.wordTapMode;
 
@@ -2076,15 +2084,103 @@ window.__CCNA_START_APP__ = function () {
     return libCards;
   }
 
+  function isCorrectCard(cardId) {
+    var p = getCardProg(cardId);
+    var hasCorrect = (p.state !== "new") || ((Number(p.goodCnt) || 0) + (Number(p.easyCnt) || 0) > 0);
+    return hasCorrect && !isActiveWrong(cardId);
+  }
+
+  function filterAndSortMode(mode, baseCards) {
+    var list = Array.isArray(baseCards) ? baseCards : [];
+    if (mode === "WRONG") {
+      return list.filter(function (c) { return isActiveWrong(c.id); });
+    }
+    if (mode === "CORRECT") {
+      return list.filter(function (c) { return isCorrectCard(c.id); }).sort(function (a, b) {
+        var pa = getCardProg(a.id), pb = getCardProg(b.id);
+        var ivDiff = (Number(pa.interval) || 0) - (Number(pb.interval) || 0);
+        if (ivDiff !== 0) return ivDiff;
+        return (Number(pa.due) || 0) - (Number(pb.due) || 0);
+      });
+    }
+    if (mode === "DUE") {
+      var now = Date.now();
+      var dueCards = [];
+      var newCards = [];
+      list.forEach(function (c) {
+        var p = getCardProg(c.id);
+        if (p.state === "new") newCards.push(c);
+        else if (p.due <= now) dueCards.push(c);
+      });
+      dueCards.sort(function (a, b) {
+        var pa = getCardProg(a.id), pb = getCardProg(b.id);
+        var la = pa.state === "learning" ? 0 : 1;
+        var lb = pb.state === "learning" ? 0 : 1;
+        if (la !== lb) return la - lb;
+        var dueDiff = (Number(pa.due) || 0) - (Number(pb.due) || 0);
+        if (dueDiff !== 0) return dueDiff;
+        return getErrorStats(b.id).pct - getErrorStats(a.id).pct;
+      });
+      return dueCards.concat(newCards);
+    }
+    return list.slice();
+  }
+
+  function closeAllModePickers() {
+    var qm = document.getElementById("queueModePicker");
+    var qa = document.getElementById("qaModePicker");
+    var qb = document.getElementById("inlineQueueBtn");
+    var qab = document.getElementById("inlineQaToggle");
+    if (qm) qm.classList.remove("open");
+    if (qa) qa.classList.remove("open");
+    if (qb) qb.setAttribute("aria-expanded", "false");
+    if (qab) qab.setAttribute("aria-expanded", "false");
+  }
+
+  function syncModePickerCounts() {
+    var base = (activeScope.type === "SMART" || activeScope.type === "CUSTOM_LIST")
+      ? getScopeCards()
+      : getScopeCards();
+    var now = Date.now();
+    var dueReviewCnt = 0, newCnt = 0, wrongCnt = 0, correctCnt = 0;
+    base.forEach(function (c) {
+      var p = getCardProg(c.id);
+      if (p.state === "new") newCnt++;
+      else if (p.due <= now) dueReviewCnt++;
+      if (isActiveWrong(c.id)) wrongCnt++;
+      if (isCorrectCard(c.id)) correctCnt++;
+    });
+    var elDue = document.getElementById("qmpCntDue");
+    var elCram = document.getElementById("qmpCntCram");
+    var elWrong = document.getElementById("qmpCntWrong");
+    var elCorrect = document.getElementById("qmpCntCorrect");
+    var elScope = document.getElementById("qmpScopeHint");
+    if (elDue) {
+      if (dueReviewCnt > 0 && newCnt > 0) elDue.textContent = dueReviewCnt + " 到期 · " + newCnt + " 新";
+      else if (dueReviewCnt > 0) elDue.textContent = dueReviewCnt + " 到期";
+      else if (newCnt > 0) elDue.textContent = newCnt + " 新題";
+      else elDue.textContent = "0 題";
+    }
+    if (elCram) elCram.textContent = base.length + " 題";
+    if (elWrong) elWrong.textContent = wrongCnt + " 題";
+    if (elCorrect) elCorrect.textContent = correctCnt + " 題";
+    if (elScope) elScope.textContent = "共 " + base.length + " 題";
+    document.querySelectorAll("[data-pick-qmode]").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-pick-qmode") === activeQueueMode);
+    });
+    document.querySelectorAll("[data-pick-qa]").forEach(function (b) {
+      var val = b.getAttribute("data-pick-qa");
+      b.classList.toggle("active", db.qaTogether ? (val === "read") : (val === "quiz"));
+    });
+  }
+
   function rebuildQueue(keepRoundStats) {
     var base = getScopeCards();
-    var now = Date.now();
     var filtered = base;
     if (activeScope.type !== "SMART" && activeScope.type !== "CUSTOM_LIST") {
-      if (activeQueueMode === "DUE") filtered = base.filter(function (c) { var p = getCardProg(c.id); return p.state === "new" || p.due <= now; });
-      else if (activeQueueMode === "WRONG") filtered = base.filter(function (c) { return isActiveWrong(c.id); });
+      filtered = filterAndSortMode(activeQueueMode, base);
     }
-    queue = db.shuffleCards ? fisherYates(filtered) : filtered.slice();
+    queue = (db.shuffleCards && activeQueueMode !== "DUE" && activeQueueMode !== "CORRECT") ? fisherYates(filtered) : filtered.slice();
     queueIdx = 0;
     if (!keepRoundStats) resetRoundStats(queue.length);
     loadCardAtIndex(0);
@@ -2259,6 +2355,7 @@ window.__CCNA_START_APP__ = function () {
     }
     saveSessionState();
     activeScope = { type: type, value: value, cards: extraCards, label: extraLabel };
+    if (type === "WEEK" || type === "DAY") lastRegularScope = { type: type, value: value };
     closeMobileSidebar();
     switchTab("study", true);
     var resumedCp = false;
@@ -2319,17 +2416,20 @@ window.__CCNA_START_APP__ = function () {
         qLbl.textContent = "🎯 專攻清單";
         qBtn.title = "目前正在刷指定專攻／錯題清單（點擊切換預設佇列模式）";
       } else if (activeScope.type === "SMART") {
-        var smNames = { DUE: "⏱ 今日到期", ALL: "📚 全庫瀏覽", WRONG: "🔥 活躍錯題", BOOKMARKED: "⭐ 我的收藏", ENRICHED: "譯 雙語精譯" };
+        var smNames = { DUE: "🧠 今日到期", ALL: "📚 全庫瀏覽", WRONG: "🔥 活躍錯題", BOOKMARKED: "⭐ 我的收藏", ENRICHED: "譯 雙語精譯" };
         qLbl.textContent = smNames[activeScope.value] || meta.chip;
-        qBtn.title = "目前為智慧清單；在週次／天數內可切換 Anki 排程、全量衝刺或純錯題";
+        qBtn.title = "目前為智慧清單（點擊選擇模式並切回牌組）";
       } else {
         qLbl.textContent = meta.chip;
-        qBtn.title = meta.title + " — " + meta.desc + "（點擊切換模式）";
+        qBtn.title = meta.title + " — " + meta.desc + "（點擊選擇模式）";
       }
     }
 
     document.getElementById("inlineQaDot").style.background = db.qaTogether ? "var(--green-solid)" : "var(--accent)";
-    document.getElementById("inlineQaLbl").textContent = db.qaTogether ? "📖 速讀模式（題解同顯）" : "🎯 測驗模式（先答再看解）";
+    document.getElementById("inlineQaLbl").textContent = window.innerWidth <= 640
+      ? (db.qaTogether ? "📖 速讀" : "🎯 測驗")
+      : (db.qaTogether ? "📖 速讀模式（題解同顯）" : "🎯 測驗模式（先答再看解）");
+    syncModePickerCounts();
   }
 
   function renderDock() {
@@ -2380,7 +2480,13 @@ window.__CCNA_START_APP__ = function () {
       if (btn) btn.classList.toggle("has-val", item.val > 0);
     });
     var scopeTag = document.getElementById("wsScopeTag");
-    if (scopeTag) scopeTag.textContent = "📊 本範圍記憶狀態（" + (Number(totalLen) || 0) + " 題）";
+    if (scopeTag) {
+      var nTot = Number(totalLen) || 0;
+      scopeTag.textContent = window.innerWidth <= 640
+        ? ("本範圍 " + nTot + " 題")
+        : ("📊 本範圍記憶狀態（" + nTot + " 題）");
+    }
+    syncModePickerCounts();
   }
 
   function renderSmartReviewHub(dayId, host) {
@@ -2601,7 +2707,10 @@ window.__CCNA_START_APP__ = function () {
     saveSessionState();
     document.getElementById("topBreadcrumb").innerHTML = getBreadcrumbHTML();
     var host = document.getElementById("studyCardHost");
-    document.getElementById("streakText").textContent = "🔥 連續 " + calcStreak() + " 天";
+    var curStreak = calcStreak();
+    document.getElementById("streakText").textContent = window.innerWidth <= 640
+      ? ("🔥 " + curStreak + "天")
+      : ("🔥 連續 " + curStreak + " 天");
 
     // 0. Check if Timed Exam Simulator is active!
     if (examState.active) {
@@ -2645,21 +2754,34 @@ window.__CCNA_START_APP__ = function () {
       } else if (activeScope.type === "SMART" && activeScope.value === "DUE") {
         emptyReason = "今日到期的新題與複習題已全部清空！你可以切換為「全量衝刺」自由複習。";
       } else if (activeQueueMode === "DUE") {
-        emptyReason = "目前為「⏱ Anki 排程」模式，此範圍內 " + baseLen + " 題都已排入未來日期，今日無到期卡片。";
+        emptyReason = "此範圍內 " + baseLen + " 題都已排入未來日期，目前無到期或新題 🎉";
       } else if (activeQueueMode === "WRONG") {
         emptyReason = "目前為「🔥 純錯題」模式，此範圍內 " + baseLen + " 題目前沒有任何 Again / Hard 錯題 🎉";
+      } else if (activeQueueMode === "CORRECT") {
+        emptyReason = "目前為「✅ 已答對複習」模式，此範圍內尚無已答對（非活躍錯題）的題目；可先切換「全量衝刺」或「智慧優先」作答累積！";
       } else {
         emptyReason = "此範圍目前沒有可顯示的記憶卡，請從左側 61 牌組側邊欄選擇其他模組或天數。";
       }
+      var earlyDueBtnHTML = (activeQueueMode === "DUE" && baseLen > 0 && activeScope.type !== "SMART" && activeScope.type !== "CUSTOM_LIST")
+        ? '<button type="button" class="btn-primary" id="empEarlyDueBtn">🧠 提前預習最快到期的前 ' + Math.min(15, baseLen) + ' 題</button>'
+        : '';
       host.innerHTML =
         '<div class="ed-card" style="text-align:center;padding:44px 24px;max-width:620px;margin:16px auto;">'
         + '<div style="font-size:2rem;margin-bottom:8px;">✨</div>'
         + '<h2 style="font-size:1.25rem;font-weight:700;margin-bottom:8px;">目前篩選條件下沒有待刷卡片</h2>'
         + '<p style="font-size:0.88rem;color:var(--muted);margin-bottom:20px;line-height:1.6;">' + emptyReason + '</p>'
         + '<div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">'
-        + (baseLen > 0 && activeQueueMode !== "CRAM" ? '<button type="button" class="btn-primary" id="empCramHereBtn">📚 切換為「全量衝刺」刷此範圍 ' + baseLen + ' 題</button>' : '')
+        + earlyDueBtnHTML
+        + (baseLen > 0 && activeQueueMode !== "CRAM" ? '<button type="button" class="' + (earlyDueBtnHTML ? 'btn-secondary' : 'btn-primary') + '" id="empCramHereBtn">📚 切換為「全量衝刺」刷此範圍 ' + baseLen + ' 題</button>' : '')
         + '<button type="button" class="' + (baseLen > 0 && activeQueueMode !== "CRAM" ? 'btn-secondary' : 'btn-primary') + '" id="empAllBtn">瀏覽目前書庫全部題卡</button>'
         + '<button type="button" class="btn-secondary" id="empW1Btn">回到起始單元</button></div></div>';
+      var edBtn = document.getElementById("empEarlyDueBtn");
+      if (edBtn) edBtn.addEventListener("click", function () {
+        var soonest = list.slice().sort(function (a, b) {
+          return (Number(getCardProg(a.id).due) || 0) - (Number(getCardProg(b.id).due) || 0);
+        }).slice(0, 15);
+        selectScope("CUSTOM_LIST", "EARLY_DUE_" + Date.now(), soonest, "🧠 提前預習最快到期 (" + soonest.length + " 題)", true);
+      });
       var chBtn = document.getElementById("empCramHereBtn");
       if (chBtn) chBtn.addEventListener("click", function () { activeQueueMode = "CRAM"; rebuildQueue(); renderStudy(); showToast("已切換為「全量衝刺」模式"); });
       document.getElementById("empAllBtn").addEventListener("click", function () { activeQueueMode = "CRAM"; selectScope("SMART", "ALL"); });
@@ -5190,34 +5312,62 @@ window.__CCNA_START_APP__ = function () {
   var sBtn = document.getElementById("settingsBtn"), sPop = document.getElementById("settingsPop");
   sBtn.addEventListener("click", function (e) { e.stopPropagation(); sPop.classList.toggle("open"); });
   document.getElementById("closeSettingsBtn").addEventListener("click", function () { sPop.classList.remove("open"); });
-  document.addEventListener("click", function (e) { if (!sPop.contains(e.target) && !sBtn.contains(e.target)) sPop.classList.remove("open"); });
-  document.querySelectorAll(".qmode, [data-mg-qmode]").forEach(function (b) {
-    b.addEventListener("click", function () {
-      if (examState.active) { stopExamTimer(); examState.active = false; examState.finished = false; }
-      var m = this.getAttribute("data-qmode") || this.getAttribute("data-mg-qmode");
-      activeQueueMode = m;
-      if (activeScope.type === "SMART" || activeScope.type === "CUSTOM_LIST") {
-        activeScope = { type: "WEEK", value: "W1" };
-        expandedWeeks.W1 = true;
-      }
-      rebuildQueue(); renderSidebar(); renderStudy();
-      showToast("已切換模式：" + (QUEUE_MODE_META[m] ? QUEUE_MODE_META[m].chip : m));
+  function applyPickedQueueMode(m) {
+    if (!m || !QUEUE_MODE_META[m]) return;
+    if (examState.active) { stopExamTimer(); examState.active = false; examState.finished = false; }
+    closeAllModePickers();
+    activeQueueMode = m;
+    if (activeScope.type === "SMART" || activeScope.type === "CUSTOM_LIST") {
+      var fallback = (lastRegularScope && (lastRegularScope.type === "WEEK" || lastRegularScope.type === "DAY"))
+        ? lastRegularScope
+        : { type: "WEEK", value: "W1" };
+      activeScope = { type: fallback.type, value: fallback.value };
+      if (fallback.type === "WEEK") expandedWeeks[fallback.value] = true;
+    }
+    rebuildQueue(); renderSidebar(); renderStudy();
+    showToast("已切換模式：" + QUEUE_MODE_META[m].chip);
+  }
+  document.addEventListener("click", function (e) {
+    if (!sPop.contains(e.target) && !sBtn.contains(e.target)) sPop.classList.remove("open");
+    var qmPop = document.getElementById("queueModePicker");
+    var qaPop = document.getElementById("qaModePicker");
+    var qb = document.getElementById("inlineQueueBtn");
+    var qab = document.getElementById("inlineQaToggle");
+    var inQm = (qmPop && qmPop.contains(e.target)) || (qb && qb.contains(e.target));
+    var inQa = (qaPop && qaPop.contains(e.target)) || (qab && qab.contains(e.target));
+    if (!inQm && !inQa) closeAllModePickers();
+  });
+  document.querySelectorAll(".qmode, [data-mg-qmode], [data-pick-qmode]").forEach(function (b) {
+    b.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var m = this.getAttribute("data-qmode") || this.getAttribute("data-mg-qmode") || this.getAttribute("data-pick-qmode");
+      applyPickedQueueMode(m);
     });
   });
-  document.getElementById("inlineQueueBtn").addEventListener("click", function () {
+  document.getElementById("inlineQueueBtn").addEventListener("click", function (e) {
+    e.stopPropagation();
     if (examState.active) { showToast("模擬考進行中，請先交卷或離開模擬考"); return; }
-    var order = ["DUE", "CRAM", "WRONG"];
-    var nextM = order[(order.indexOf(activeQueueMode) + 1) % order.length];
-    activeQueueMode = nextM;
-    if (activeScope.type === "SMART" || activeScope.type === "CUSTOM_LIST") {
-      // keep user informed when cycling inside smart list
-      var mObj = QUEUE_MODE_META[nextM];
-      syncPrefsUI();
-      showToast("已設定預設模式：" + mObj.chip + "（於週次／天數中生效）");
-      return;
+    var pop = document.getElementById("queueModePicker");
+    if (!pop) return;
+    var willOpen = !pop.classList.contains("open");
+    closeAllModePickers();
+    sPop.classList.remove("open");
+    if (willOpen) {
+      syncModePickerCounts();
+      pop.classList.add("open");
+      this.setAttribute("aria-expanded", "true");
     }
-    rebuildQueue(); renderStudy();
-    showToast(QUEUE_MODE_META[nextM].title);
+  });
+  document.querySelectorAll("[data-pick-qa]").forEach(function (b) {
+    b.addEventListener("click", function (e) {
+      e.stopPropagation();
+      if (examState.active) { showToast("模擬考進行中無法開啟題解同顯"); return; }
+      var val = this.getAttribute("data-pick-qa");
+      db.qaTogether = (val === "read");
+      closeAllModePickers();
+      saveDB(); renderStudy();
+      showToast(db.qaTogether ? "已切換：📖 速讀模式（題解同顯）" : "已切換：🎯 測驗模式（先答再看解）");
+    });
   });
   function clearMetricHighlights() {
     document.querySelectorAll(".ws-metric-btn.is-active").forEach(function (el) { el.classList.remove("is-active"); });
@@ -5298,7 +5448,23 @@ window.__CCNA_START_APP__ = function () {
     });
   });
   document.getElementById("prefQaTogether").addEventListener("click", function () { db.qaTogether = !db.qaTogether; saveDB(); renderStudy(); });
-  document.getElementById("inlineQaToggle").addEventListener("click", function () { if (examState.active) { showToast("模擬考進行中無法開啟題解同顯"); return; } db.qaTogether = !db.qaTogether; saveDB(); renderStudy(); });
+  document.getElementById("inlineQaToggle").addEventListener("click", function (e) {
+    e.stopPropagation();
+    if (examState.active) { showToast("模擬考進行中無法開啟題解同顯"); return; }
+    var pop = document.getElementById("qaModePicker");
+    if (!pop) {
+      db.qaTogether = !db.qaTogether; saveDB(); renderStudy();
+      return;
+    }
+    var willOpen = !pop.classList.contains("open");
+    closeAllModePickers();
+    sPop.classList.remove("open");
+    if (willOpen) {
+      syncModePickerCounts();
+      pop.classList.add("open");
+      this.setAttribute("aria-expanded", "true");
+    }
+  });
   document.getElementById("prefAutoBi").addEventListener("click", function () { db.autoBilingual = !db.autoBilingual; showBi = db.autoBilingual; saveDB(); renderStudy(); });
   document.getElementById("prefShufOpts").addEventListener("click", function () { db.shuffleOptions = !db.shuffleOptions; saveDB(); if (currentCard && !isRevealed) currentOptionOrder = buildOptionOrder(currentCard); renderStudy(); });
   document.getElementById("prefShufCards").addEventListener("click", function () { db.shuffleCards = !db.shuffleCards; saveDB(); rebuildQueue(); renderStudy(); });
@@ -5421,8 +5587,11 @@ window.__CCNA_START_APP__ = function () {
       document.getElementById("askAiModal").classList.remove("open");
       hideSelectionBar();
       sPop.classList.remove("open");
+      closeAllModePickers();
       document.getElementById("modeGuidePanel").classList.remove("open");
       document.getElementById("modeGuideBtn").classList.remove("open");
+      document.getElementById("modeGuideBtn").setAttribute("aria-expanded", "false");
+      clearMetricHighlights();
       closeMobileSidebar();
       updateBodyModalLock();
       return;
@@ -10839,22 +11008,30 @@ window.__CCNA_START_APP__ = function () {
       var canUndo = Boolean(lastRatingUndo && !(examState && examState.active));
       var dUndo = document.getElementById("dockUndoBtn");
       if (dUndo) dUndo.disabled = !lastRatingUndo;
+      var dailyGrp = document.getElementById("wsDailyGroup");
       var wsLeft = document.querySelector(".whisper-bar .ws-left");
-      var goalPill = document.getElementById("goalMicroPill");
-      if (wsLeft && !document.getElementById("inlineUndoBtn")) {
+      var undoHost = dailyGrp || wsLeft;
+      if (undoHost && !document.getElementById("inlineUndoBtn")) {
         var iBtn = document.createElement("button");
         iBtn.type = "button";
         iBtn.className = "inline-undo-pill";
         iBtn.id = "inlineUndoBtn";
         iBtn.title = "復原上一題評分 (Z)";
-        iBtn.textContent = "↩ 復原上題";
+        iBtn.textContent = window.innerWidth <= 640 ? "↩" : "↩ 復原上題";
         iBtn.style.display = "none";
-        if (goalPill && goalPill.parentNode === wsLeft) wsLeft.insertBefore(iBtn, goalPill);
-        else wsLeft.appendChild(iBtn);
+        var guideBtn = document.getElementById("modeGuideBtn");
+        if (dailyGrp && guideBtn && guideBtn.parentNode === dailyGrp) dailyGrp.insertBefore(iBtn, guideBtn);
+        else undoHost.appendChild(iBtn);
         iBtn.addEventListener("click", function () { undoLastRating(); });
       }
       var inlineBtn = document.getElementById("inlineUndoBtn");
       if (inlineBtn) {
+        if (dailyGrp && inlineBtn.parentNode !== dailyGrp) {
+          var gb2 = document.getElementById("modeGuideBtn");
+          if (gb2 && gb2.parentNode === dailyGrp) dailyGrp.insertBefore(inlineBtn, gb2);
+          else dailyGrp.appendChild(inlineBtn);
+        }
+        inlineBtn.textContent = window.innerWidth <= 640 ? "↩" : "↩ 復原上題";
         inlineBtn.style.display = (canUndo && activeTab === "study" && !roundDone) ? "inline-flex" : "none";
       }
       if (roundDone && canUndo) {
@@ -13714,7 +13891,7 @@ window.__CCNA_START_APP__ = function () {
         sBtn.className = "mode-chip sprint15-chip";
         sBtn.id = "smart15Btn";
         sBtn.title = "依黃金比例抽出 15 題短時高專攻局（5 錯題 + 5 到期 + 5 新題）";
-        sBtn.textContent = "⚡ 15題閃電局";
+        sBtn.textContent = window.innerWidth <= 640 ? "⚡ 15題" : "⚡ 15題閃電局";
         wsRight.insertBefore(sBtn, wsRight.firstChild);
         sBtn.addEventListener("click", launchSmart15Sprint);
       }
@@ -13836,13 +14013,28 @@ window.__CCNA_START_APP__ = function () {
     }
 
     function applyResponsiveQaLabel() {
+      var isMob = window.innerWidth <= 640;
       var el = document.getElementById("inlineQaLbl");
       if (el) {
-        if (window.innerWidth <= 640) {
-          el.textContent = db.qaTogether ? "📖 速讀模式" : "🎯 測驗模式";
+        if (isMob) {
+          el.textContent = db.qaTogether ? "📖 速讀" : "🎯 測驗";
         } else {
           el.textContent = db.qaTogether ? "📖 速讀模式（題解同顯）" : "🎯 測驗模式（先答再看解）";
         }
+      }
+      var s15 = document.getElementById("smart15Btn");
+      if (s15) s15.textContent = isMob ? "⚡ 15題" : "⚡ 15題閃電局";
+      var iu = document.getElementById("inlineUndoBtn");
+      if (iu) iu.textContent = isMob ? "↩" : "↩ 復原上題";
+      var stEl = document.getElementById("streakText");
+      if (stEl) {
+        var cs = calcStreak();
+        stEl.textContent = isMob ? ("🔥 " + cs + "天") : ("🔥 連續 " + cs + " 天");
+      }
+      var scEl = document.getElementById("wsScopeTag");
+      if (scEl) {
+        var mTot = (scEl.textContent || "").match(/(\d+)/);
+        if (mTot) scEl.textContent = isMob ? ("本範圍 " + mTot[1] + " 題") : ("📊 本範圍記憶狀態（" + mTot[1] + " 題）");
       }
       var qp = document.getElementById("queuePosText");
       if (qp) {
@@ -13850,14 +14042,14 @@ window.__CCNA_START_APP__ = function () {
         var m = curTxt.match(/^✓\s*本輪完成\s*(\d+)\s*\/\s*(\d+)/);
         if (m) {
           qp.setAttribute("data-full-pos", curTxt);
-          if (window.innerWidth <= 640) qp.textContent = "✓ 完成 " + m[1] + "/" + m[2];
-        } else if (window.innerWidth > 640 && /^✓\s*(?:完成\s*)?\d+\/\d+$/.test(curTxt.trim()) && qp.getAttribute("data-full-pos")) {
+          if (isMob) qp.textContent = "✓ " + m[1] + "/" + m[2];
+        } else if (!isMob && /^✓\s*(?:完成\s*)?\d+\/\d+$/.test(curTxt.trim()) && qp.getAttribute("data-full-pos")) {
           qp.textContent = qp.getAttribute("data-full-pos");
-        } else if (window.innerWidth <= 640) {
+        } else if (isMob) {
           var fp = qp.getAttribute("data-full-pos");
           if (fp && curTxt.indexOf("✓") === 0 && curTxt.indexOf("本輪完成") !== -1) {
             var m2 = fp.match(/^✓\s*本輪完成\s*(\d+)\s*\/\s*(\d+)/);
-            if (m2) qp.textContent = "✓ 完成 " + m2[1] + "/" + m2[2];
+            if (m2) qp.textContent = "✓ " + m2[1] + "/" + m2[2];
           }
         } else if (qp.getAttribute("data-full-pos") && curTxt.indexOf("✓") !== 0) {
           qp.removeAttribute("data-full-pos");

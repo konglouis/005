@@ -24,9 +24,10 @@ window.__CCNA_START_SESSIONS__ = function () {
     ALL:       { ico: "🔥", label: "錯題分批 · 全量一次清空", cls: "mode-danger" },
     SPRINT_15: { ico: "⚡", label: "15 題極速衝刺", cls: "mode-purple" },
     NEAR_GRAD: { ico: "🏁", label: "差 1 次畢業收割專攻", cls: "mode-ok" },
-    DUE:       { ico: "⏱", label: "Anki 智慧排程", cls: "mode-blue" },
+    DUE:       { ico: "🧠", label: "智慧優先排程", cls: "mode-blue" },
     CRAM:      { ico: "📚", label: "全量衝刺模式", cls: "mode-indigo" },
     WRONG:     { ico: "🔥", label: "純錯題特訓", cls: "mode-danger" },
+    CORRECT:   { ico: "✅", label: "已答對複習", cls: "mode-ok" },
     CUSTOM:    { ico: "🎯", label: "自訂專攻清單", cls: "mode-wb" }
   };
 

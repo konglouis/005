@@ -45,6 +45,8 @@ window.__CCNA_START_MOBILE_UX__ = function () {
   var curOffset = 0;
   var lastY = window.scrollY || window.pageYOffset || 0;
   var lastDir = 0;
+  var dirAcc = 0;
+  var isTouching = false;
   var settleTimer = null;
   var settleCleanupTimer = null;
   var ticking = false;
@@ -75,13 +77,15 @@ window.__CCNA_START_MOBILE_UX__ = function () {
       settleCleanupTimer = setTimeout(function () {
         if (subbarsEl) subbarsEl.classList.remove("is-settling");
         settleCleanupTimer = null;
-      }, 270);
+      }, 310);
     } else {
       clearSettleClass();
     }
 
+    // Pure GPU transform on the frosted bar (zero backdrop-filter opacity ghosting!)
+    var fade = ratio <= 0.45 ? 1 : (1 - ((ratio - 0.45) / 0.55) * 0.65);
     subbarsEl.style.transform = "translate3d(0," + (-curOffset.toFixed(2)) + "px,0)";
-    subbarsEl.style.opacity = (1 - ratio * 0.55).toFixed(3);
+    subbarsEl.style.setProperty("--subbar-fade", clamp(fade, 0.35, 1).toFixed(3));
     subbarsClip.classList.toggle("is-collapsed", maxOff > 0 && curOffset >= maxOff - 1);
     document.body.classList.toggle("nav-compact", maxOff > 0 && curOffset >= maxOff * 0.55);
   }
@@ -94,7 +98,7 @@ window.__CCNA_START_MOBILE_UX__ = function () {
     document.documentElement.style.removeProperty("--mob-header-total");
     if (subbarsEl) {
       subbarsEl.style.transform = "";
-      subbarsEl.style.opacity = "";
+      subbarsEl.style.removeProperty("--subbar-fade");
     }
     if (subbarsClip) subbarsClip.classList.remove("is-collapsed");
     document.body.classList.remove("nav-compact");
@@ -157,6 +161,7 @@ window.__CCNA_START_MOBILE_UX__ = function () {
   // Mid-animation touch catch: freeze transform at its live computed pixel with zero pop
   function catchLiveTransformOnTouch() {
     if ((window.innerWidth || 1024) > 820 || !subbarsEl) return;
+    isTouching = true;
     clearSettleTimer();
     if (!subbarsEl.classList.contains("is-settling")) return;
     var liveY = -curOffset;
@@ -173,7 +178,24 @@ window.__CCNA_START_MOBILE_UX__ = function () {
     applyOffset(clamp(-liveY, 0, subH), false);
   }
 
+  function releaseTouchAndSettle() {
+    isTouching = false;
+    if ((window.innerWidth || 1024) > 820 || !subbarsEl) return;
+    clearSettleTimer();
+    if (curOffset > 0.5 && curOffset < subH - 0.5) {
+      settleTimer = setTimeout(settleSubbars, 140);
+    }
+  }
+
   window.addEventListener("touchstart", catchLiveTransformOnTouch, { passive: true });
+  window.addEventListener("touchend", releaseTouchAndSettle, { passive: true });
+  window.addEventListener("touchcancel", releaseTouchAndSettle, { passive: true });
+  window.addEventListener("scrollend", function () {
+    if (!isTouching && (window.innerWidth || 1024) <= 820) {
+      clearSettleTimer();
+      settleSubbars();
+    }
+  }, { passive: true });
 
   function onScrollFrame() {
     ticking = false;
@@ -233,15 +255,17 @@ window.__CCNA_START_MOBILE_UX__ = function () {
     }
 
     if (Math.abs(dy) < 0.25) return;
-    lastDir = dy > 0 ? 1 : -1;
+    if ((dy > 0 && dirAcc < 0) || (dy < 0 && dirAcc > 0)) dirAcc = 0;
+    dirAcc += dy;
+    if (Math.abs(dirAcc) >= 5) lastDir = dirAcc > 0 ? 1 : -1;
 
     var maxTrack = Math.min(subH, Math.max(0, y));
     var nextOff = clamp(curOffset + dy, 0, maxTrack);
     applyOffset(nextOff, false);
 
     clearSettleTimer();
-    if (nextOff > 0.5 && nextOff < subH - 0.5) {
-      settleTimer = setTimeout(settleSubbars, 115);
+    if (!isTouching && nextOff > 0.5 && nextOff < subH - 0.5) {
+      settleTimer = setTimeout(settleSubbars, 140);
     }
   }
 
