@@ -282,25 +282,29 @@
         </div>
       </div>
 
-      <div class="lib-bar">
-        <div class="lib-seg" id="topLibSeg" role="tablist" aria-label="Library Switcher">
-          <button type="button" class="lib-btn active" data-lib="ALL">📚 全部 <span class="lib-cnt">3,278</span></button>
-          <button type="button" class="lib-btn" data-lib="EXAM">🎯 考古題 <span class="lib-cnt">1,240</span></button>
-          <button type="button" class="lib-btn" data-lib="JEREMY">📘 Jeremy <span class="lib-cnt">2,038</span></button>
-        </div>
-        <div class="lib-hint-txt" id="libHintTxt">📚 雙庫合一模式：🎯 紫色＝實戰考古題（選擇／拖拉／CLI） · 📘 藍色＝Jeremy 主動回憶記憶卡</div>
-      </div>
+      <div class="nav-subbars-clip" id="navSubbarsClip">
+        <div class="nav-subbars" id="navSubbars">
+          <div class="lib-bar">
+            <div class="lib-seg" id="topLibSeg" role="tablist" aria-label="Library Switcher">
+              <button type="button" class="lib-btn active" data-lib="ALL">📚 全部 <span class="lib-cnt">3,278</span></button>
+              <button type="button" class="lib-btn" data-lib="EXAM">🎯 考古題 <span class="lib-cnt">1,240</span></button>
+              <button type="button" class="lib-btn" data-lib="JEREMY">📘 Jeremy <span class="lib-cnt">2,038</span></button>
+            </div>
+            <div class="lib-hint-txt" id="libHintTxt">📚 雙庫合一模式：🎯 紫色＝實戰考古題（選擇／拖拉／CLI） · 📘 藍色＝Jeremy 主動回憶記憶卡</div>
+          </div>
 
-      <div class="mobile-seg-bar">
-        <nav class="segmented">
-          <button type="button" class="seg-btn active" data-tab="study">刷題</button>
-          <button type="button" class="seg-btn" data-tab="wrong">錯題本<span class="tab-badge-cnt err" data-wrong-cnt></span></button>
-          <button type="button" class="seg-btn" data-tab="vocab">單字本<span class="tab-badge-cnt" data-vocab-cnt></span></button>
-          <button type="button" class="seg-btn" data-tab="decks">牌組</button>
-          <button type="button" class="seg-btn" data-tab="stats">戰情</button>
-          <button type="button" class="seg-btn" data-tab="browse">搜尋</button>
-          <button type="button" class="seg-btn" data-tab="sync">同步</button>
-        </nav>
+          <div class="mobile-seg-bar">
+            <nav class="segmented">
+              <button type="button" class="seg-btn active" data-tab="study">刷題</button>
+              <button type="button" class="seg-btn" data-tab="wrong">錯題本<span class="tab-badge-cnt err" data-wrong-cnt></span></button>
+              <button type="button" class="seg-btn" data-tab="vocab">單字本<span class="tab-badge-cnt" data-vocab-cnt></span></button>
+              <button type="button" class="seg-btn" data-tab="decks">牌組</button>
+              <button type="button" class="seg-btn" data-tab="stats">戰情</button>
+              <button type="button" class="seg-btn" data-tab="browse">搜尋</button>
+              <button type="button" class="seg-btn" data-tab="sync">同步</button>
+            </nav>
+          </div>
+        </div>
       </div>
       <div class="top-progress-track"><div class="top-progress-fill" id="topProgressFill"></div></div>
     </header>
@@ -309,12 +313,36 @@
       <!-- TAB 1: STUDY -->
       <section class="panel active" id="tab-study">
         <div class="whisper-bar">
-          <div class="ws-left">
-            <span class="ws-dot-item" title="尚未作答的新題"><span class="ws-dot" style="background:var(--accent);"></span>新題 <span class="ws-val" id="cntNew">0</span></span>
-            <span class="ws-dot-item" title="曾答錯或困難、仍在短期鞏固的題目"><span class="ws-dot" style="background:var(--amber-solid);"></span>學習中 <span class="ws-val" id="cntLrn">0</span></span>
-            <span class="ws-dot-item" title="已到期應複習的題目"><span class="ws-dot" style="background:var(--purple);"></span>到期 <span class="ws-val" id="cntDue">0</span></span>
-            <span class="ws-dot-item" title="連續答對且記憶間隔大於 21 天"><span class="ws-dot" style="background:var(--green-solid);"></span>已精熟 <span class="ws-val" id="cntMst">0</span></span>
-            <span class="ws-dot-item" style="padding-left:10px;border-left:1px solid var(--border);" id="streakText">🔥 0 天 · 0 次複習</span>
+          <div class="ws-top-row">
+            <div class="ws-scope-wrap">
+              <span class="ws-scope-tag" id="wsScopeTag">📊 本範圍記憶狀態</span>
+              <span class="ws-tap-hint">點指標看說明</span>
+            </div>
+            <div class="ws-daily-group" id="wsDailyGroup">
+              <span class="ws-streak-pill" id="streakText">🔥 連續 0 天</span>
+            </div>
+          </div>
+          <div class="ws-left ws-metrics-grid">
+            <button type="button" class="ws-dot-item ws-metric-btn" data-metric="new" aria-label="新題：尚未刷過的題目，點擊查看說明" title="尚未作答的新題（點擊看白話說明）">
+              <span class="ws-m-head"><span class="ws-dot" style="background:var(--accent);"></span><span class="ws-m-lbl">新題</span></span>
+              <span class="ws-val" id="cntNew">0</span>
+              <span class="ws-sub">未刷過</span>
+            </button>
+            <button type="button" class="ws-dot-item ws-metric-btn" data-metric="learning" aria-label="學習中：短期鞏固中的題目，點擊查看說明" title="曾答錯或困難、仍在短期鞏固的題目（點擊看白話說明）">
+              <span class="ws-m-head"><span class="ws-dot" style="background:var(--amber-solid);"></span><span class="ws-m-lbl">學習中</span></span>
+              <span class="ws-val" id="cntLrn">0</span>
+              <span class="ws-sub">短期鞏固</span>
+            </button>
+            <button type="button" class="ws-dot-item ws-metric-btn" data-metric="due" aria-label="到期：按遺忘曲線現在該複習的題目，點擊查看說明" title="已到期應複習的題目（點擊看白話說明）">
+              <span class="ws-m-head"><span class="ws-dot" style="background:var(--purple);"></span><span class="ws-m-lbl">到期</span></span>
+              <span class="ws-val" id="cntDue">0</span>
+              <span class="ws-sub">現應複習</span>
+            </button>
+            <button type="button" class="ws-dot-item ws-metric-btn" data-metric="mastered" aria-label="已精熟：記憶間隔大於21天的穩固題目，點擊查看說明" title="連續答對且記憶間隔大於 21 天（點擊看白話說明）">
+              <span class="ws-m-head"><span class="ws-dot" style="background:var(--green-solid);"></span><span class="ws-m-lbl">已精熟</span></span>
+              <span class="ws-val" id="cntMst">0</span>
+              <span class="ws-sub">&gt;21天穩固</span>
+            </button>
           </div>
           <div class="ws-right">
             <button type="button" class="queue-jump-btn" id="queuePosText" title="點擊快速跳至題序（如 15）、考古題（Q1054）或 Jeremy（D31 #1）">0 / 0</button>
@@ -326,13 +354,47 @@
               <span class="ws-dot" id="inlineQaDot" style="background:var(--accent);"></span>
               <span id="inlineQaLbl">🎯 測驗模式</span>
             </button>
-            <button type="button" class="mode-help-btn" id="modeGuideBtn" title="查看各學習模式用途說明">?</button>
+            <button type="button" class="mode-help-btn" id="modeGuideBtn" aria-expanded="false" title="查看上方指標與各學習模式白話說明"><span>? 說明</span></button>
           </div>
         </div>
         <div class="mode-guide-panel" id="modeGuidePanel">
           <div class="mg-head">
-            <span class="mg-title">🧭 學習模式用途快速導覽（點擊任一模式即可直接切換）</span>
+            <span class="mg-title">🧭 數字指標與學習模式導覽（點擊下方模式可直接切換）</span>
             <button type="button" class="pop-done" id="closeModeGuideBtn">收合</button>
+          </div>
+          <div class="mg-metrics-sec">
+            <div class="mg-sec-lbl">📊 上方 4 個數字是什麼意思？（即時對照目前範圍）</div>
+            <div class="mg-metrics-grid">
+              <div class="mg-metric-card" data-mg-metric="new">
+                <div class="mg-metric-head">
+                  <span class="ws-m-head"><span class="ws-dot" style="background:var(--accent);"></span><b>新題</b></span>
+                  <span class="mg-metric-cnt" id="mgCntNew">0 題</span>
+                </div>
+                <div class="mg-metric-d"><b>未刷過：</b>本範圍內還沒作答評分過的全新題目。</div>
+              </div>
+              <div class="mg-metric-card" data-mg-metric="learning">
+                <div class="mg-metric-head">
+                  <span class="ws-m-head"><span class="ws-dot" style="background:var(--amber-solid);"></span><b>學習中</b></span>
+                  <span class="mg-metric-cnt" id="mgCntLrn">0 題</span>
+                </div>
+                <div class="mg-metric-d"><b>短期鞏固：</b>曾按過 Again 或 Hard、間隔仍短，需短期反覆強化。</div>
+              </div>
+              <div class="mg-metric-card" data-mg-metric="due">
+                <div class="mg-metric-head">
+                  <span class="ws-m-head"><span class="ws-dot" style="background:var(--purple);"></span><b>到期</b></span>
+                  <span class="mg-metric-cnt" id="mgCntDue">0 題</span>
+                </div>
+                <div class="mg-metric-d"><b>現應複習：</b>已到 Anki 複習時間；倒數已到的學習中題目也會同時算進到期。</div>
+              </div>
+              <div class="mg-metric-card" data-mg-metric="mastered">
+                <div class="mg-metric-head">
+                  <span class="ws-m-head"><span class="ws-dot" style="background:var(--green-solid);"></span><b>已精熟</b></span>
+                  <span class="mg-metric-cnt" id="mgCntMst">0 題</span>
+                </div>
+                <div class="mg-metric-d"><b>&gt;21 天穩固：</b>連續答對、下次複習間隔超過 21 天，已進入長期記憶。</div>
+              </div>
+            </div>
+            <div class="mg-metrics-note">💡 為什麼「學習中 + 到期」可能大於本輪題數？因為「學習中」的題目只要複習倒數已到（例如 1m / 10m），同時也屬於「到期」待複習；下方「進度 X/Y」是本輪刷題位置，「今日 Y/30」則是今天跨全庫的累積作答目標。</div>
           </div>
           <div class="mg-grid">
             <button type="button" class="mg-card" data-mg-qmode="DUE">

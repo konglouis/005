@@ -26,7 +26,7 @@ window.__CCNA_START_MOBILE_UX__ = function () {
   if (document.body) document.body.appendChild(topPill);
 
   topPill.addEventListener("click", function () {
-    document.body.classList.remove("nav-compact");
+    expandMobileHeader(true);
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
 
@@ -35,12 +35,145 @@ window.__CCNA_START_MOBILE_UX__ = function () {
     return Boolean(st && !st.classList.contains("hidden") && st.style.display !== "none");
   }
 
-  // 3. Smart Mobile Scroll Header Compaction (Hysteresis + Lockout = Zero Jitter)
-  var lastY = window.scrollY || 0;
-  var downAcc = 0;
-  var upAcc = 0;
-  var compactLockUntil = 0;
+  // 3. 60fps GPU-Composited Scroll-Linked Mobile Sub-Header (Zero Layout Reflow / 1:1 Finger Tracking)
+  var navBarEl = document.querySelector(".glass-nav .nav-bar");
+  var progTrackEl = document.querySelector(".glass-nav .top-progress-track");
+  var subbarsClip = document.getElementById("navSubbarsClip");
+  var subbarsEl = document.getElementById("navSubbars");
+
+  var subH = 0;
+  var curOffset = 0;
+  var lastY = window.scrollY || window.pageYOffset || 0;
+  var lastDir = 0;
+  var settleTimer = null;
+  var settleCleanupTimer = null;
   var ticking = false;
+  var lastViewportW = window.innerWidth || 1024;
+
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : (v > hi ? hi : v);
+  }
+
+  function clearSettleTimer() {
+    if (settleTimer) { clearTimeout(settleTimer); settleTimer = null; }
+  }
+
+  function clearSettleClass() {
+    if (settleCleanupTimer) { clearTimeout(settleCleanupTimer); settleCleanupTimer = null; }
+    if (subbarsEl) subbarsEl.classList.remove("is-settling");
+  }
+
+  function applyOffset(px, withTransition) {
+    if (!subbarsEl || !subbarsClip) return;
+    var maxOff = Math.max(0, subH);
+    curOffset = clamp(px, 0, maxOff);
+    var ratio = maxOff > 0 ? (curOffset / maxOff) : 0;
+
+    if (withTransition) {
+      clearSettleClass();
+      subbarsEl.classList.add("is-settling");
+      settleCleanupTimer = setTimeout(function () {
+        if (subbarsEl) subbarsEl.classList.remove("is-settling");
+        settleCleanupTimer = null;
+      }, 270);
+    } else {
+      clearSettleClass();
+    }
+
+    subbarsEl.style.transform = "translate3d(0," + (-curOffset.toFixed(2)) + "px,0)";
+    subbarsEl.style.opacity = (1 - ratio * 0.55).toFixed(3);
+    subbarsClip.classList.toggle("is-collapsed", maxOff > 0 && curOffset >= maxOff - 1);
+    document.body.classList.toggle("nav-compact", maxOff > 0 && curOffset >= maxOff * 0.55);
+  }
+
+  function resetDesktopHeader() {
+    clearSettleTimer();
+    clearSettleClass();
+    curOffset = 0;
+    subH = 0;
+    document.documentElement.style.removeProperty("--mob-header-total");
+    if (subbarsEl) {
+      subbarsEl.style.transform = "";
+      subbarsEl.style.opacity = "";
+    }
+    if (subbarsClip) subbarsClip.classList.remove("is-collapsed");
+    document.body.classList.remove("nav-compact");
+  }
+
+  function measureHeaderHeight() {
+    var vw = window.innerWidth || 1024;
+    if (vw > 820 || !navBarEl || !subbarsEl) {
+      resetDesktopHeader();
+      return;
+    }
+    var navH = navBarEl.offsetHeight || 48;
+    var pH = progTrackEl ? (progTrackEl.offsetHeight || 0) : 0;
+    var nextSubH = subbarsEl.offsetHeight || 0;
+    subH = nextSubH;
+    document.documentElement.style.setProperty("--mob-header-total", (navH + pH + nextSubH) + "px");
+    if (curOffset > subH) {
+      applyOffset(subH, false);
+    }
+  }
+
+  function expandMobileHeader(animate) {
+    var vw = window.innerWidth || 1024;
+    clearSettleTimer();
+    if (vw > 820 || !subbarsEl || !subbarsClip) {
+      document.body.classList.remove("nav-compact");
+      return;
+    }
+    measureHeaderHeight();
+    if (curOffset <= 0.5) {
+      applyOffset(0, false);
+      return;
+    }
+    applyOffset(0, Boolean(animate));
+  }
+
+  window.__ccnaExpandMobileHeader = expandMobileHeader;
+
+  function settleSubbars() {
+    settleTimer = null;
+    var vw = window.innerWidth || 1024;
+    if (vw > 820 || !subbarsEl || document.body.classList.contains("modal-open")) return;
+    if (subH <= 4) { applyOffset(0, false); return; }
+    if (curOffset <= 0.5 || curOffset >= subH - 0.5) return;
+
+    var y = Math.max(0, window.scrollY || window.pageYOffset || 0);
+    var target = 0;
+    if (y < subH) {
+      target = 0;
+    } else if (lastDir < 0 && curOffset < subH * 0.85) {
+      target = 0;
+    } else if (lastDir > 0 && curOffset > subH * 0.22) {
+      target = subH;
+    } else {
+      target = curOffset >= subH * 0.5 ? subH : 0;
+    }
+    applyOffset(target, true);
+  }
+
+  // Mid-animation touch catch: freeze transform at its live computed pixel with zero pop
+  function catchLiveTransformOnTouch() {
+    if ((window.innerWidth || 1024) > 820 || !subbarsEl) return;
+    clearSettleTimer();
+    if (!subbarsEl.classList.contains("is-settling")) return;
+    var liveY = -curOffset;
+    try {
+      var tf = window.getComputedStyle(subbarsEl).transform;
+      if (tf && tf !== "none") {
+        if (window.DOMMatrixReadOnly) {
+          liveY = new DOMMatrixReadOnly(tf).m42;
+        } else if (window.WebKitCSSMatrix) {
+          liveY = new WebKitCSSMatrix(tf).m42;
+        }
+      }
+    } catch (err) {}
+    applyOffset(clamp(-liveY, 0, subH), false);
+  }
+
+  window.addEventListener("touchstart", catchLiveTransformOnTouch, { passive: true });
 
   function onScrollFrame() {
     ticking = false;
@@ -55,52 +188,60 @@ window.__CCNA_START_MOBILE_UX__ = function () {
       topPill.classList.remove("show");
     }
 
-    if (vw > 820 || document.body.classList.contains("modal-open")) {
-      if (document.body.classList.contains("nav-compact")) {
-        document.body.classList.remove("nav-compact");
+    if (vw > 820) {
+      if (document.body.classList.contains("nav-compact") || (subbarsEl && subbarsEl.style.transform)) {
+        resetDesktopHeader();
       }
       lastY = y;
-      downAcc = 0;
-      upAcc = 0;
       return;
     }
 
-    var now = Date.now();
-    if (now < compactLockUntil) {
+    if (document.body.classList.contains("modal-open")) {
       lastY = y;
       return;
     }
 
+    if (!subbarsEl || !subbarsClip) {
+      lastY = y;
+      return;
+    }
+
+    if (subH <= 0) measureHeaderHeight();
+
+    var maxScroll = Math.max(0, (document.documentElement.scrollHeight || 0) - (window.innerHeight || 0));
     var dy = y - lastY;
     lastY = y;
 
-    if (y <= 22) {
-      if (document.body.classList.contains("nav-compact")) {
-        document.body.classList.remove("nav-compact");
-        compactLockUntil = now + 260;
-      }
-      downAcc = 0;
-      upAcc = 0;
+    // Short non-scrollable page guard
+    if (subH <= 4 || maxScroll < subH + 64) {
+      clearSettleTimer();
+      if (curOffset !== 0) applyOffset(0, false);
       return;
     }
 
-    var headroom = (document.documentElement.scrollHeight || 0) - (window.innerHeight || 0);
-    if (dy > 0) {
-      downAcc += dy;
-      upAcc = 0;
-      if (y > 60 && downAcc > 28 && headroom > 180 && !document.body.classList.contains("nav-compact")) {
-        document.body.classList.add("nav-compact");
-        compactLockUntil = now + 320;
-        downAcc = 0;
-      }
-    } else if (dy < 0) {
-      upAcc += (-dy);
-      downAcc = 0;
-      if (upAcc > 22 && document.body.classList.contains("nav-compact")) {
-        document.body.classList.remove("nav-compact");
-        compactLockUntil = now + 280;
-        upAcc = 0;
-      }
+    // Top rubber-band guard
+    if (y <= 2) {
+      clearSettleTimer();
+      lastDir = -1;
+      if (curOffset !== 0) applyOffset(0, false);
+      return;
+    }
+
+    // Bottom rubber-band guard: don't expand header when bouncing at the end of a page
+    if (y >= maxScroll - 2 && dy < 0) {
+      return;
+    }
+
+    if (Math.abs(dy) < 0.25) return;
+    lastDir = dy > 0 ? 1 : -1;
+
+    var maxTrack = Math.min(subH, Math.max(0, y));
+    var nextOff = clamp(curOffset + dy, 0, maxTrack);
+    applyOffset(nextOff, false);
+
+    clearSettleTimer();
+    if (nextOff > 0.5 && nextOff < subH - 0.5) {
+      settleTimer = setTimeout(settleSubbars, 115);
     }
   }
 
@@ -112,13 +253,42 @@ window.__CCNA_START_MOBILE_UX__ = function () {
     }
   }, { passive: true });
 
+  // Measure header height dynamically & observe sub-bar / body class changes
+  measureHeaderHeight();
+  if (typeof ResizeObserver === "function") {
+    var hdrRO = new ResizeObserver(function () {
+      measureHeaderHeight();
+    });
+    if (navBarEl) hdrRO.observe(navBarEl);
+    if (subbarsEl) hdrRO.observe(subbarsEl);
+  }
+  if (typeof MutationObserver === "function" && document.body) {
+    var bodyMO = new MutationObserver(function () {
+      var vw = window.innerWidth || 1024;
+      if (vw <= 820) {
+        if (window.requestAnimationFrame) window.requestAnimationFrame(measureHeaderHeight);
+        else measureHeaderHeight();
+      }
+    });
+    bodyMO.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  }
+  window.addEventListener("resize", function () {
+    var vw = window.innerWidth || 1024;
+    if (vw !== lastViewportW) {
+      lastViewportW = vw;
+      measureHeaderHeight();
+    }
+  }, { passive: true });
+  window.addEventListener("orientationchange", function () {
+    setTimeout(measureHeaderHeight, 80);
+  }, { passive: true });
+
   // Tapping breadcrumb on mobile expands compact header immediately
   var bc = document.getElementById("topBreadcrumb");
   if (bc) {
     bc.addEventListener("click", function () {
-      if (document.body.classList.contains("nav-compact")) {
-        document.body.classList.remove("nav-compact");
-        compactLockUntil = Date.now() + 300;
+      if ((window.innerWidth || 1024) <= 820 && curOffset > 0.5) {
+        expandMobileHeader(true);
       }
     });
   }
@@ -144,8 +314,7 @@ window.__CCNA_START_MOBILE_UX__ = function () {
 
     // Expand compact header when switching workspace tabs
     if (t.closest("[data-tab]")) {
-      document.body.classList.remove("nav-compact");
-      compactLockUntil = Date.now() + 250;
+      expandMobileHeader(true);
     }
 
     // Auto-center tapped button in horizontal scroll strips without vertical scroll jump
@@ -180,6 +349,7 @@ window.__CCNA_START_MOBILE_UX__ = function () {
     // Advancing to Next / Prev / Anki Rating / Retry Card smoothly returns to top of card on mobile
     var navCardHit = t.closest("#dockPrevBtn, #dockNextBtn, #cabPrevBtn, #cabNextBtn, #dockRates .rate-pill, .fc-grade-btn, #studyRetryCardBtn, #inlineUndoBtn");
     if (navCardHit && (window.scrollY || 0) > 100) {
+      expandMobileHeader(true);
       setTimeout(function () {
         try {
           window.scrollTo({ top: 0, behavior: "smooth" });

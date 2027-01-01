@@ -2363,6 +2363,26 @@ window.__CCNA_START_APP__ = function () {
     return out.join(", ");
   }
 
+  function syncWhisperMetricsUI(totalLen, cNew, cLrn, cDue, cMst) {
+    var map = {
+      new: { cntId: "cntNew", mgId: "mgCntNew", val: cNew },
+      learning: { cntId: "cntLrn", mgId: "mgCntLrn", val: cLrn },
+      due: { cntId: "cntDue", mgId: "mgCntDue", val: cDue },
+      mastered: { cntId: "cntMst", mgId: "mgCntMst", val: cMst }
+    };
+    Object.keys(map).forEach(function (k) {
+      var item = map[k];
+      var el = document.getElementById(item.cntId);
+      if (el) el.textContent = item.val;
+      var mgEl = document.getElementById(item.mgId);
+      if (mgEl) mgEl.textContent = item.val + " 題";
+      var btn = document.querySelector('.ws-metric-btn[data-metric="' + k + '"]');
+      if (btn) btn.classList.toggle("has-val", item.val > 0);
+    });
+    var scopeTag = document.getElementById("wsScopeTag");
+    if (scopeTag) scopeTag.textContent = "📊 本範圍記憶狀態（" + (Number(totalLen) || 0) + " 題）";
+  }
+
   function renderSmartReviewHub(dayId, host) {
     var cfg = REVIEW_HUB_MAP[dayId];
     var scopeCards = getReviewHubCards(dayId);
@@ -2388,10 +2408,7 @@ window.__CCNA_START_APP__ = function () {
       else if (p.state === "mastered") cMst++;
       if (p.state !== "new" && p.due <= now) cDue++;
     });
-    document.getElementById("cntNew").textContent = cNew;
-    document.getElementById("cntLrn").textContent = cLrn;
-    document.getElementById("cntDue").textContent = cDue;
-    document.getElementById("cntMst").textContent = cMst;
+    syncWhisperMetricsUI(scopeCards.length, cNew, cLrn, cDue, cMst);
     document.getElementById("queuePosText").textContent = "智慧複習中心 · " + scopeCards.length + " 題範圍";
     document.getElementById("topProgressFill").style.width = studiedPct + "%";
     renderDock();
@@ -2584,7 +2601,7 @@ window.__CCNA_START_APP__ = function () {
     saveSessionState();
     document.getElementById("topBreadcrumb").innerHTML = getBreadcrumbHTML();
     var host = document.getElementById("studyCardHost");
-    document.getElementById("streakText").textContent = "🔥 連續 " + calcStreak() + " 天 · 今日 " + (db.daily[todayKey(0)] || 0) + " 題";
+    document.getElementById("streakText").textContent = "🔥 連續 " + calcStreak() + " 天";
 
     // 0. Check if Timed Exam Simulator is active!
     if (examState.active) {
@@ -2608,10 +2625,7 @@ window.__CCNA_START_APP__ = function () {
       else if (p.state === "mastered") cMst++;
       if (p.state !== "new" && p.due <= now) cDue++;
     });
-    document.getElementById("cntNew").textContent = cNew;
-    document.getElementById("cntLrn").textContent = cLrn;
-    document.getElementById("cntDue").textContent = cDue;
-    document.getElementById("cntMst").textContent = cMst;
+    syncWhisperMetricsUI(list.length, cNew, cLrn, cDue, cMst);
 
     // 2. Check if user just completed the round!
     if (roundDone) {
@@ -5205,15 +5219,49 @@ window.__CCNA_START_APP__ = function () {
     rebuildQueue(); renderStudy();
     showToast(QUEUE_MODE_META[nextM].title);
   });
+  function clearMetricHighlights() {
+    document.querySelectorAll(".ws-metric-btn.is-active").forEach(function (el) { el.classList.remove("is-active"); });
+    document.querySelectorAll(".mg-metric-card.is-highlighted").forEach(function (el) { el.classList.remove("is-highlighted"); });
+  }
   document.getElementById("modeGuideBtn").addEventListener("click", function () {
     var p = document.getElementById("modeGuidePanel");
     var open = !p.classList.contains("open");
     p.classList.toggle("open", open);
     this.classList.toggle("open", open);
+    this.setAttribute("aria-expanded", open ? "true" : "false");
+    if (!open) clearMetricHighlights();
   });
   document.getElementById("closeModeGuideBtn").addEventListener("click", function () {
     document.getElementById("modeGuidePanel").classList.remove("open");
-    document.getElementById("modeGuideBtn").classList.remove("open");
+    var gb = document.getElementById("modeGuideBtn");
+    if (gb) {
+      gb.classList.remove("open");
+      gb.setAttribute("aria-expanded", "false");
+    }
+    clearMetricHighlights();
+  });
+  document.querySelectorAll(".ws-metric-btn[data-metric]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var key = this.getAttribute("data-metric");
+      var p = document.getElementById("modeGuidePanel");
+      var gb = document.getElementById("modeGuideBtn");
+      var isSameOpen = Boolean(p && p.classList.contains("open") && this.classList.contains("is-active"));
+      if (isSameOpen) {
+        p.classList.remove("open");
+        if (gb) { gb.classList.remove("open"); gb.setAttribute("aria-expanded", "false"); }
+        clearMetricHighlights();
+        return;
+      }
+      clearMetricHighlights();
+      this.classList.add("is-active");
+      if (p) p.classList.add("open");
+      if (gb) { gb.classList.add("open"); gb.setAttribute("aria-expanded", "true"); }
+      var mc = document.querySelector('.mg-metric-card[data-mg-metric="' + key + '"]');
+      if (mc) {
+        mc.classList.add("is-highlighted");
+        try { mc.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (err) {}
+      }
+    });
   });
   document.getElementById("dockUndoBtn").addEventListener("click", undoLastRating);
 
@@ -13609,17 +13657,43 @@ window.__CCNA_START_APP__ = function () {
     };
     // ---------- #8: Apple Fitness Micro Goal Ring & ⚡ 15-Card Smart Sprint ----------
     function updateGoalMicroRing() {
-      var wsLeft = document.querySelector(".whisper-bar .ws-left");
-      if (wsLeft && !document.getElementById("goalMicroPill")) {
-        var gp = document.createElement("span");
+      var dailyGroup = document.getElementById("wsDailyGroup") || document.querySelector(".whisper-bar .ws-left");
+      var existingPill = document.getElementById("goalMicroPill");
+      if (dailyGroup && !existingPill) {
+        var gp = document.createElement("button");
+        gp.type = "button";
         gp.className = "goal-micro-pill";
         gp.id = "goalMicroPill";
-        gp.title = "今日目標複習進度（可在戰情室調整每日目標）";
-        wsLeft.appendChild(gp);
+        gp.title = "今日全庫累積作答進度（點擊查看說明；可至戰情室調整每日目標）";
+        dailyGroup.appendChild(gp);
+        gp.addEventListener("click", function () {
+          var todayStr = todayKey(0);
+          var histCnt = 0;
+          if (typeof buildHistoryIndexByDate === "function") {
+            histCnt = (buildHistoryIndexByDate()[todayStr] || []).length;
+          }
+          var td = Math.max(Number((db.daily || {})[todayStr]) || 0, histCnt);
+          var g = Math.max(5, Number(db.goalPerDay) || 30);
+          var mg = document.getElementById("modeGuidePanel");
+          var gb = document.getElementById("modeGuideBtn");
+          if (mg && !mg.classList.contains("open")) {
+            mg.classList.add("open");
+            if (gb) { gb.classList.add("open"); gb.setAttribute("aria-expanded", "true"); }
+          }
+          showToast("今日全庫已完成 " + td + " / " + g + " 題（可於「戰情室」調整每日目標）");
+        });
+        existingPill = gp;
+      } else if (dailyGroup && existingPill && existingPill.parentNode !== dailyGroup) {
+        dailyGroup.appendChild(existingPill);
       }
-      var pill = document.getElementById("goalMicroPill");
+      var pill = existingPill;
       if (pill) {
-        var todayDone = Number((db.daily || {})[todayKey(0)]) || 0;
+        var tk = todayKey(0);
+        var histTodayCnt = 0;
+        if (typeof buildHistoryIndexByDate === "function") {
+          histTodayCnt = (buildHistoryIndexByDate()[tk] || []).length;
+        }
+        var todayDone = Math.max(Number((db.daily || {})[tk]) || 0, histTodayCnt);
         var goal = Math.max(5, Number(db.goalPerDay) || 30);
         var ratio = Math.min(1, todayDone / goal);
         var offset = CIRC_GOAL * (1 - ratio);
@@ -13776,14 +13850,14 @@ window.__CCNA_START_APP__ = function () {
         var m = curTxt.match(/^✓\s*本輪完成\s*(\d+)\s*\/\s*(\d+)/);
         if (m) {
           qp.setAttribute("data-full-pos", curTxt);
-          if (window.innerWidth <= 640) qp.textContent = "✓ " + m[1] + "/" + m[2];
-        } else if (window.innerWidth > 640 && /^✓\s*\d+\/\d+$/.test(curTxt.trim()) && qp.getAttribute("data-full-pos")) {
+          if (window.innerWidth <= 640) qp.textContent = "✓ 完成 " + m[1] + "/" + m[2];
+        } else if (window.innerWidth > 640 && /^✓\s*(?:完成\s*)?\d+\/\d+$/.test(curTxt.trim()) && qp.getAttribute("data-full-pos")) {
           qp.textContent = qp.getAttribute("data-full-pos");
         } else if (window.innerWidth <= 640) {
           var fp = qp.getAttribute("data-full-pos");
           if (fp && curTxt.indexOf("✓") === 0 && curTxt.indexOf("本輪完成") !== -1) {
             var m2 = fp.match(/^✓\s*本輪完成\s*(\d+)\s*\/\s*(\d+)/);
-            if (m2) qp.textContent = "✓ " + m2[1] + "/" + m2[2];
+            if (m2) qp.textContent = "✓ 完成 " + m2[1] + "/" + m2[2];
           }
         } else if (qp.getAttribute("data-full-pos") && curTxt.indexOf("✓") !== 0) {
           qp.removeAttribute("data-full-pos");
