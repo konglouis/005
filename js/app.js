@@ -2870,26 +2870,28 @@ window.__CCNA_START_APP__ = function () {
             + coreCardBody
             + '</div>');
 
-      var savedNote = getCardNote(c.id);
-      var hasDraftNote = Object.prototype.hasOwnProperty.call(draftNoteByCard, c.id);
-      var curNote = hasDraftNote ? draftNoteByCard[c.id] : savedNote;
-      var noteDirty = hasDraftNote && draftNoteByCard[c.id].trim() !== savedNote.trim();
-      var noteInEdit = Boolean(noteEditModeByCard[c.id] || noteDirty || !curNote.trim());
-      var noteHTML =
-        '<div class="sol-section"><div class="sol-label"><span>📝 我的專屬筆記 / AI 詳解（自動雲端同步）</span>'
-        + '<div class="note-head-tools">'
-        + '<span style="font-size:0.68rem;color:' + (noteDirty ? 'var(--amber)' : 'var(--green)') + ';" id="noteSavedLbl">' + (noteDirty ? '● 尚未儲存' : (savedNote ? '✓ 已保存' : '')) + '</span>'
-        + '<button type="button" class="btn-pill-sm ghost" id="pasteAiNoteBtn" style="padding:2px 8px;font-size:0.68rem;" title="直接貼上剪貼簿裡的 AI 詳解">📋 貼上 AI 解析</button>'
-        + (curNote.trim() ? '<button type="button" class="btn-pill-sm ghost" id="toggleNoteModeBtn" style="padding:2px 8px;font-size:0.68rem;">' + (noteInEdit ? '👁 預覽排版' : '✏️ 編輯') + '</button>' : '')
-        + '</div></div>'
-        + '<div class="card-note-box">'
-        + (!noteInEdit && curNote.trim()
-            ? '<div class="note-md-preview" id="noteMdPreview" title="點擊切換回編輯模式">' + fmtNoteMarkdown(curNote) + '</div>'
-              + '<div class="note-edit-foot"><span>支援 Markdown 排版顯示，點擊上方內容即可編輯（同步至 Gist）</span></div>'
-            : '<textarea id="cardNoteInput" placeholder="貼上 Gemini 最懂的解說，或寫下自己的口訣（支援 **粗體**、`指令`、- 條列）…">' + esc(curNote) + '</textarea>'
-              + '<div class="note-edit-foot"><span>支援 **粗體**、`指令`、- 條列、### 標題</span>'
-              + '<button type="button" class="btn-pill-sm ghost" id="saveCardNoteBtn">💾 儲存並預覽</button></div>')
-        + '</div></div>';
+      function buildNoteSectionInnerHTML() {
+        var sNote = getCardNote(c.id);
+        var hasDraft = Object.prototype.hasOwnProperty.call(draftNoteByCard, c.id);
+        var cNote = hasDraft ? draftNoteByCard[c.id] : sNote;
+        var dirty = hasDraft && draftNoteByCard[c.id].trim() !== sNote.trim();
+        var inEdit = Boolean(noteEditModeByCard[c.id] || dirty || !cNote.trim());
+        return '<div class="sol-label"><span>📝 我的專屬筆記 / AI 詳解（自動雲端同步）</span>'
+          + '<div class="note-head-tools">'
+          + '<span style="font-size:0.68rem;color:' + (dirty ? 'var(--amber)' : 'var(--green)') + ';" id="noteSavedLbl">' + (dirty ? '● 尚未儲存' : (sNote ? '✓ 已保存' : '')) + '</span>'
+          + '<button type="button" class="btn-pill-sm ghost" id="pasteAiNoteBtn" style="padding:2px 8px;font-size:0.68rem;" title="直接貼上剪貼簿裡的 AI 詳解">📋 貼上 AI 解析</button>'
+          + (cNote.trim() ? '<button type="button" class="btn-pill-sm ghost" id="toggleNoteModeBtn" style="padding:2px 8px;font-size:0.68rem;">' + (inEdit ? '👁 預覽排版' : '✏️ 編輯') + '</button>' : '')
+          + '</div></div>'
+          + '<div class="card-note-box">'
+          + (!inEdit && cNote.trim()
+              ? '<div class="note-md-preview" id="noteMdPreview" title="點擊切換回編輯模式">' + fmtNoteMarkdown(cNote) + '</div>'
+                + '<div class="note-edit-foot"><span>支援 Markdown 排版顯示，點擊上方內容即可編輯（同步至 Gist）</span></div>'
+              : '<textarea id="cardNoteInput" placeholder="貼上 Gemini 最懂的解說，或寫下自己的口訣（支援 **粗體**、`指令`、- 條列）…">' + esc(cNote) + '</textarea>'
+                + '<div class="note-edit-foot"><span>支援 **粗體**、`指令`、- 條列、### 標題</span>'
+                + '<button type="button" class="btn-pill-sm ghost" id="saveCardNoteBtn">💾 儲存並預覽</button></div>')
+          + '</div>';
+      }
+      var noteHTML = '<div class="sol-section" id="cardNoteSection">' + buildNoteSectionInnerHTML() + '</div>';
 
       rightColHTML =
         '<div class="col-right">'
@@ -3048,71 +3050,84 @@ window.__CCNA_START_APP__ = function () {
     });
     var qcBtn = document.getElementById("quickCheckBtn");
     if (qcBtn) qcBtn.addEventListener("click", revealAndFocus);
-    var noteInpEl = document.getElementById("cardNoteInput");
-    if (noteInpEl) noteInpEl.addEventListener("input", function () {
-      draftNoteByCard[c.id] = this.value; saveSessionState();
-      var lbl = document.getElementById("noteSavedLbl");
-      if (lbl) {
-        var dirty = this.value.trim() !== getCardNote(c.id).trim();
-        lbl.style.color = dirty ? "var(--amber)" : "var(--green)";
-        lbl.textContent = dirty ? "● 尚未儲存" : (getCardNote(c.id) ? "✓ 已保存" : "");
-      }
-    });
     var simInpEl = document.getElementById("simScratchInput");
     if (simInpEl) simInpEl.addEventListener("input", function () { draftCliByCard[c.id] = this.value; saveSessionState(); });
     var simDetEl = document.getElementById("simScratchDetails");
     if (simDetEl) simDetEl.addEventListener("toggle", function () { draftCliOpenByCard[c.id] = this.open; });
 
-    var snBtn = document.getElementById("saveCardNoteBtn");
-    if (snBtn) snBtn.addEventListener("click", function () {
-      var val = (document.getElementById("cardNoteInput").value || "").trim();
-      setCardNoteValue(c.id, val);
-      delete draftNoteByCard[c.id];
-      noteEditModeByCard[c.id] = false;
-      saveDB(); renderSidebar();
-      renderStudy();
-      showToast(val ? "📝 已儲存並切換為排版預覽（將自動同步雲端）" : "已清除筆記");
-    });
-    var tnBtn = document.getElementById("toggleNoteModeBtn");
-    if (tnBtn) tnBtn.addEventListener("click", function () {
-      noteEditModeByCard[c.id] = !noteInEdit;
-      renderStudy();
-      if (noteEditModeByCard[c.id]) {
+    function refreshNoteSectionInPlace(focusInput) {
+      var secEl = document.getElementById("cardNoteSection");
+      if (!secEl) { renderStudy(); return; }
+      secEl.innerHTML = buildNoteSectionInnerHTML();
+      wireNoteSectionInPlace();
+      if (focusInput) {
         var inpFocus = document.getElementById("cardNoteInput");
         if (inpFocus) inpFocus.focus();
       }
-    });
-    var mdPrevEl = document.getElementById("noteMdPreview");
-    if (mdPrevEl) mdPrevEl.addEventListener("click", function (ev) {
-      if (ev.target && ev.target.closest("a,code,pre")) return;
-      noteEditModeByCard[c.id] = true;
-      renderStudy();
-      var inpFocus = document.getElementById("cardNoteInput");
-      if (inpFocus) inpFocus.focus();
-    });
-    var paBtn = document.getElementById("pasteAiNoteBtn");
-    if (paBtn) paBtn.addEventListener("click", function () {
-      if (!navigator.clipboard || typeof navigator.clipboard.readText !== "function") {
-        noteEditModeByCard[c.id] = true;
-        renderStudy();
-        showToast("請手動在筆記框按 Ctrl+V 貼上 AI 解析");
-        return;
-      }
-      navigator.clipboard.readText().then(function (txt) {
-        var cleaned = String(txt || "").trim();
-        if (!cleaned) { showToast("剪貼簿目前是空的，請先複製 AI 的回覆"); return; }
-        var existing = (Object.prototype.hasOwnProperty.call(draftNoteByCard, c.id) ? draftNoteByCard[c.id] : getCardNote(c.id)).trim();
-        draftNoteByCard[c.id] = existing ? (existing + "\n\n---\n" + cleaned) : cleaned;
-        noteEditModeByCard[c.id] = true;
-        saveSessionState();
-        renderStudy();
-        showToast("📋 已貼上 AI 解析！確認無誤後點「儲存並預覽」");
-      }).catch(function () {
-        noteEditModeByCard[c.id] = true;
-        renderStudy();
-        showToast("瀏覽器未授權讀取剪貼簿，請直接在筆記框按 Ctrl+V 貼上");
+    }
+    function wireNoteSectionInPlace() {
+      var noteInpEl = document.getElementById("cardNoteInput");
+      if (noteInpEl) noteInpEl.addEventListener("input", function () {
+        draftNoteByCard[c.id] = this.value; saveSessionState();
+        var lbl = document.getElementById("noteSavedLbl");
+        if (lbl) {
+          var dirty = this.value.trim() !== getCardNote(c.id).trim();
+          lbl.style.color = dirty ? "var(--amber)" : "var(--green)";
+          lbl.textContent = dirty ? "● 尚未儲存" : (getCardNote(c.id) ? "✓ 已保存" : "");
+        }
       });
-    });
+      var snBtn = document.getElementById("saveCardNoteBtn");
+      if (snBtn) snBtn.addEventListener("click", function () {
+        var inp = document.getElementById("cardNoteInput");
+        var val = (inp ? inp.value : "").trim();
+        setCardNoteValue(c.id, val);
+        delete draftNoteByCard[c.id];
+        noteEditModeByCard[c.id] = false;
+        saveDB(); renderSidebar();
+        refreshNoteSectionInPlace(false);
+        showToast(val ? "📝 已儲存並切換為排版預覽（將自動同步雲端）" : "已清除筆記");
+      });
+      var tnBtn = document.getElementById("toggleNoteModeBtn");
+      if (tnBtn) tnBtn.addEventListener("click", function () {
+        var sNote = getCardNote(c.id);
+        var hasDraft = Object.prototype.hasOwnProperty.call(draftNoteByCard, c.id);
+        var cNote = hasDraft ? draftNoteByCard[c.id] : sNote;
+        var dirty = hasDraft && draftNoteByCard[c.id].trim() !== sNote.trim();
+        var curEdit = Boolean(noteEditModeByCard[c.id] || dirty || !cNote.trim());
+        noteEditModeByCard[c.id] = !curEdit;
+        refreshNoteSectionInPlace(noteEditModeByCard[c.id]);
+      });
+      var mdPrevEl = document.getElementById("noteMdPreview");
+      if (mdPrevEl) mdPrevEl.addEventListener("click", function (ev) {
+        if (ev.target && ev.target.closest("a,code,pre")) return;
+        noteEditModeByCard[c.id] = true;
+        refreshNoteSectionInPlace(true);
+      });
+      var paBtn = document.getElementById("pasteAiNoteBtn");
+      if (paBtn) paBtn.addEventListener("click", function () {
+        if (!navigator.clipboard || typeof navigator.clipboard.readText !== "function") {
+          noteEditModeByCard[c.id] = true;
+          refreshNoteSectionInPlace(true);
+          showToast("請手動在筆記框按 Ctrl+V 貼上 AI 解析");
+          return;
+        }
+        navigator.clipboard.readText().then(function (txt) {
+          var cleaned = String(txt || "").trim();
+          if (!cleaned) { showToast("剪貼簿目前是空的，請先複製 AI 的回覆"); return; }
+          var existing = (Object.prototype.hasOwnProperty.call(draftNoteByCard, c.id) ? draftNoteByCard[c.id] : getCardNote(c.id)).trim();
+          draftNoteByCard[c.id] = existing ? (existing + "\n\n---\n" + cleaned) : cleaned;
+          noteEditModeByCard[c.id] = true;
+          saveSessionState();
+          refreshNoteSectionInPlace(true);
+          showToast("📋 已貼上 AI 解析！確認無誤後點「儲存並預覽」");
+        }).catch(function () {
+          noteEditModeByCard[c.id] = true;
+          refreshNoteSectionInPlace(true);
+          showToast("瀏覽器未授權讀取剪貼簿，請直接在筆記框按 Ctrl+V 貼上");
+        });
+      });
+    }
+    if (document.getElementById("cardNoteSection")) wireNoteSectionInPlace();
     var exImg = document.getElementById("cardExhibitImg");
     if (exImg) exImg.addEventListener("click", function () { document.getElementById("lightboxImg").src = this.src; document.getElementById("lightbox").classList.add("open"); updateBodyModalLock(); });
     var ansSvgImg = document.getElementById("ansSolvedSvgImg");

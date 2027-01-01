@@ -1407,6 +1407,10 @@ body.dock-open .stage { padding-bottom: 184px; }
   max-height: 90vh;
   width: 100%;
 }
+#relatedPeekModal .am-body {
+  padding-top: 16px;
+  scroll-padding-top: 16px;
+}
 .rp-toolbar {
   display: flex;
   align-items: center;
