@@ -16,10 +16,11 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
   "use strict";
 
   var TAB_PREF_KEY = "ccna_cv_tab_v1";
-  var activeTabPref = "SVG"; // "SVG" | "ANALOGY" | "STEPS"
+  var activeTabPref = "SVG"; // "SVG" | "ANALOGY"
   try {
     var saved = localStorage.getItem(TAB_PREF_KEY);
-    if (saved === "SVG" || saved === "ANALOGY" || saved === "STEPS") activeTabPref = saved;
+    if (saved === "SVG" || saved === "ANALOGY") activeTabPref = saved;
+    else if (saved === "STEPS") activeTabPref = "SVG";
   } catch (e) {}
 
   var LETTERS = ["A", "B", "C", "D", "E", "F"];
@@ -173,10 +174,10 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
     else if (tone === "red") { fill = "var(--red-bg)"; stroke = "var(--red-solid)"; tCol = "var(--red)"; sw = "1.6"; }
     else if (tone === "purple") { fill = "var(--purple-bg)"; stroke = "var(--purple)"; tCol = "var(--purple)"; sw = "1.6"; }
     if (opts.hi) sw = "2.3";
-    var fs = opts.fs || 11.2;
-    var sfs = opts.sfs || 9.4;
-    var maxT = Math.max(6, (w - 14) / (fs * 0.62));
-    var maxS = Math.max(6, (w - 12) / (sfs * 0.6));
+    var fs = opts.fs || 12.0;
+    var sfs = opts.sfs || 10.0;
+    var maxT = Math.max(6, (w - 14) / (fs * 0.65));
+    var maxS = Math.max(6, (w - 12) / (sfs * 0.62));
     var tTxt = clipSvg(title, opts.maxT || maxT);
     var sTxt = sub ? clipSvg(sub, opts.maxS || maxS) : "";
     var cy = sTxt ? (y + h / 2 - 4) : (y + h / 2 + 4);
@@ -184,17 +185,17 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
     var out = '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (opts.rx || 10) + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"' + (opts.dash ? ' stroke-dasharray="' + opts.dash + '"' : "") + "/>"
       + '<text x="' + (x + w / 2) + '" y="' + cy + '" text-anchor="middle" font-family="' + fam + '" font-size="' + fs + '" font-weight="700" fill="' + tCol + '">' + esc(tTxt) + "</text>";
     if (sTxt) {
-      out += '<text x="' + (x + w / 2) + '" y="' + (y + h / 2 + 12) + '" text-anchor="middle" font-family="' + (opts.subMono !== false ? MONO : FONT) + '" font-size="' + sfs + '" fill="' + sCol + '">' + esc(sTxt) + "</text>";
+      out += '<text x="' + (x + w / 2) + '" y="' + (y + h / 2 + 12.5) + '" text-anchor="middle" font-family="' + (opts.subMono !== false ? MONO : FONT) + '" font-size="' + sfs + '" fill="' + sCol + '">' + esc(sTxt) + "</text>";
     }
     return out;
   }
 
   function headerTitle(text, rightTag) {
-    var rightUnits = rightTag ? Math.min(26, visualLen(stripMd(rightTag)) + 2) : 0;
-    var leftMax = Math.max(24, 72 - rightUnits * 1.05);
-    var out = '<text x="20" y="25" font-family="' + FONT + '" font-size="11.4" font-weight="800" fill="var(--text)">' + esc(clipSvg(text, leftMax)) + "</text>";
+    var rightUnits = rightTag ? Math.min(24, visualLen(stripMd(rightTag)) + 2) : 0;
+    var leftMax = Math.max(24, 68 - rightUnits * 1.05);
+    var out = '<text x="20" y="25" font-family="' + FONT + '" font-size="12.1" font-weight="800" fill="var(--text)">' + esc(clipSvg(text, leftMax)) + "</text>";
     if (rightTag) {
-      out += '<text x="620" y="25" text-anchor="end" font-family="' + MONO + '" font-size="9.8" font-weight="700" fill="var(--accent-text)">' + esc(clipSvg(rightTag, 26)) + "</text>";
+      out += '<text x="620" y="25" text-anchor="end" font-family="' + MONO + '" font-size="10.4" font-weight="700" fill="var(--accent-text)">' + esc(clipSvg(rightTag, 24)) + "</text>";
     }
     return out;
   }
@@ -206,9 +207,9 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
     else if (tone === "amber") { fill = "var(--amber-bg)"; tCol = "var(--amber)"; stroke = "var(--amber-border)"; }
     else if (tone === "red") { fill = "var(--red-bg)"; tCol = "var(--red)"; stroke = "var(--red-border)"; }
     else if (tone === "purple") { fill = "var(--purple-bg)"; tCol = "var(--purple)"; stroke = "var(--purple-border)"; }
-    var maxU = Math.max(4, (w - 12) / 5.9);
-    return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="22" rx="11" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1"/>'
-      + '<text x="' + (x + w / 2) + '" y="' + (y + 14.8) + '" text-anchor="middle" font-family="' + (mono ? MONO : FONT) + '" font-size="9.6" font-weight="700" fill="' + tCol + '">' + esc(clipSvg(text, maxU)) + "</text>";
+    var maxU = Math.max(4, (w - 12) / 6.2);
+    return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="23" rx="11.5" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1"/>'
+      + '<text x="' + (x + w / 2) + '" y="' + (y + 15.2) + '" text-anchor="middle" font-family="' + (mono ? MONO : FONT) + '" font-size="10.1" font-weight="700" fill="' + tCol + '">' + esc(clipSvg(text, maxU)) + "</text>";
   }
 
   function arrow(x1, y1, x2, y2, color, marker, dashed) {
@@ -218,7 +219,7 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
   }
 
   function footNote(text, y) {
-    return '<text x="320" y="' + (y || 197) + '" text-anchor="middle" font-family="' + FONT + '" font-size="9.8" font-weight="600" fill="var(--muted)">' + esc(clipSvg(text, 78)) + "</text>";
+    return '<text x="320" y="' + (y || 197) + '" text-anchor="middle" font-family="' + FONT + '" font-size="10.3" font-weight="600" fill="var(--muted)">' + esc(clipSvg(text, 72)) + "</text>";
   }
 
   function optNoteText(n) {
@@ -2008,48 +2009,41 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
     if (!c.options || !c.options.length || !c.answer || !c.answer.length) return null;
     var ord = buildOrder(c, optOrder);
     var ansItems = [];
-    var wrongItems = [];
     for (var i = 0; i < ord.length; i++) {
       var oi = ord[i];
-      var obj = {
-        letter: LETTERS[i],
-        text: optText(c.options[oi]),
-        note: c.opt_notes && c.opt_notes[oi] ? optNoteText(c.opt_notes[oi]) : ""
-      };
-      if (c.answer.indexOf(oi) !== -1) ansItems.push(obj);
-      else wrongItems.push(obj);
+      if (c.answer.indexOf(oi) !== -1) {
+        ansItems.push({
+          letter: LETTERS[i],
+          text: optText(c.options[oi]),
+          note: c.opt_notes && c.opt_notes[oi] ? optNoteText(c.opt_notes[oi]) : ""
+        });
+      }
     }
+    if (!ansItems.length) return null;
 
-    var shownWrong = wrongItems.slice(0, 4);
-    var rows = Math.max(ansItems.length, shownWrong.length, 1);
-    var h = Math.max(206, 86 + rows * 36);
-    var svg = svgOpen("本題選項正誤對比圖", h)
-      + headerTitle("本題選項決策對比：" + (c.topic || c.badge || "CCNA 考題"), c.badge || "")
-      + pill(20, 38, 286, "✅ 正解選項（" + ansItems.map(function (x) { return x.letter; }).join(", ") + "）", "green")
-      + pill(334, 38, 286, "✗ 淘汰干擾項（" + wrongItems.map(function (x) { return x.letter; }).join(", ") + "）", "red");
-
-    for (var ai = 0; ai < Math.min(3, ansItems.length); ai++) {
-      var a = ansItems[ai];
-      var ay = 70 + ai * 38;
-      var aH = Math.min(92, Math.floor((rows * 36 - 6) / Math.min(3, ansItems.length)));
-      svg += box(20, 70 + ai * (aH + 6), 286, aH, a.letter + ". " + a.text, a.note ? a.note.replace(/^(正確|Correct)\s*[—\-:：]?\s*/i, "") : "符合本題條件", "green", { hi: true, fs: 10.2, sfs: 8.9, subMono: false });
-    }
-    for (var wi = 0; wi < shownWrong.length; wi++) {
-      var w = shownWrong[wi];
-      var wy = 70 + wi * 36;
-      svg += box(334, wy, 286, 30, w.letter + ". " + w.text, w.note ? w.note.replace(/^(錯誤|Wrong)\s*[—\-:：]?\s*/i, "") : "", "red", { fs: 9.8, sfs: 8.4, subMono: false });
-    }
-    svg += footNote(c.trap_zh || c.core_zh || "詳見上方「白話精講」查看完整逐項原因", h - 13) + "</svg>";
+    var trapRaw = String(c.trap_zh || "").trim();
+    var coreRaw = stripMd(c.core_zh || "");
+    var showTrap = Boolean(trapRaw && stripMd(trapRaw) !== coreRaw);
+    var visualHTML = '<div class="cv-html-vis">'
+      + (c.topic ? ('<div class="cv-hv-head">🎯 核心考點：' + mdInline(stripMd(c.topic)) + "</div>") : "")
+      + ansItems.map(function (a) {
+          var cleanReason = a.note ? a.note.replace(/^(正確|Correct)\s*[—\-:：]?\s*/i, "") : "";
+          return '<div class="cv-hv-win">'
+            + '<div class="cv-hv-win-top"><span class="cv-hv-badge">✓ 正解 ' + esc(a.letter) + "</span><span class=\"cv-hv-win-txt\">" + mdInline(a.text) + "</span></div>"
+            + (cleanReason ? ('<div class="cv-hv-win-why">' + mdInline(cleanReason) + "</div>") : "")
+            + "</div>";
+        }).join("")
+      + (showTrap ? ('<div class="cv-hv-trap"><b>⚡ 秒殺關鍵：</b>' + mdInline(trapRaw) + "</div>") : "")
+      + "</div>";
 
     return {
       id: "MCQ_CONTRAST",
-      badge: "本題選項對比 · " + ansItems.map(function (x) { return x.letter; }).join("+"),
+      badge: "本題秒殺摘要 · " + ansItems.map(function (x) { return x.letter; }).join("+"),
+      isHtmlVisual: true,
+      singlePane: true,
+      visualHTML: visualHTML,
       tab2Label: "💡 白話精講",
-      svg: svg,
-      tab2HTML: buildCardPlainHTML(c, {
-        head: "🎯 逐項拆解這題為什麼選 " + ansItems.map(function (x) { return x.letter; }).join("、"),
-        optOrder: optOrder
-      }),
+      tab2HTML: visualHTML,
       hideLinkBox: true
     };
   }
@@ -2118,24 +2112,32 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
   }
 
   function buildClozeConceptMap(c, optOrder) {
+    var isCloze = /\[\s*\.{2,}\s*\]/.test(String(c.en_q || ""));
     var ansTxt = stripMd(String(c.ans_zh || c.ans_en || resolveAnswerSummary(c, optOrder) || "見右側正解").split(/\r?\n/)[0]);
     var qShort = stripMd(c.zh_q || c.en_q || c.topic || "本題考點");
-    var tipTxt = firstSentence(c.trap_zh || c.core_zh || c.core_en || "掌握本題核心規則", 42);
-    var svg = svgOpen("本題專屬觀念對照圖", 204)
-      + headerTitle("本題觀念連線：題目關鍵 → 正確解答 → 核心原因", c.badge || "")
-      + box(20, 56, 184, 84, "① 本題問什麼", qShort, "accent", { fs: 10.6, sfs: 9.4, subMono: false })
-      + arrow(204, 98, 228, 98, "var(--accent)", "cvArrBlue")
-      + box(230, 56, 180, 84, "② 本題正解", ansTxt, "green", { hi: true, fs: 10.6, sfs: 10.2, subMono: false })
-      + arrow(410, 98, 434, 98, "var(--green-solid)", "cvArrGreen")
-      + box(436, 56, 184, 84, "③ 記憶關鍵", tipTxt, "amber", { fs: 10.6, sfs: 9.3, subMono: false })
-      + footNote(c.cli ? ("CLI 參考：" + stripMd(String(c.cli).split(/\r?\n/)[0])) : (c.topic || "切到「白話精講」查看完整句子與拆解"), 178) + "</svg>";
+    var trapRaw = String(c.trap_zh || "").trim();
+    var coreClean = stripMd(c.core_zh || "");
+    var showTrap = Boolean(trapRaw && stripMd(trapRaw) !== coreClean);
+    var bullets = splitSentences(c.core_zh || c.core_en || "", 3);
+
+    var flowHTML = isCloze && (c.ans_en || c.ans_zh)
+      ? '<div class="cv-hv-flow">' + fillClozeBlankHTML(c.en_q, c.ans_en || c.ans_zh) + "</div>"
+      : '<div class="cv-hv-flow">' + mdInline(qShort) + ' <span class="cv-hv-arrow">→</span> <span class="cv-blank-ans">' + esc(ansTxt) + "</span></div>";
+
+    var visualHTML = '<div class="cv-html-vis">'
+      + flowHTML
+      + (bullets.length ? ('<ul class="cv-takeaways cv-hv-ul">' + bullets.map(function (b) { return "<li>" + mdInline(b) + "</li>"; }).join("") + "</ul>") : "")
+      + (showTrap ? ('<div class="cv-hv-trap"><b>⚡ 考場避坑：</b>' + mdInline(trapRaw) + "</div>") : "")
+      + "</div>";
 
     return {
       id: "CLOZE_CONCEPT_MAP",
       badge: "本題專屬精解",
+      isHtmlVisual: true,
+      singlePane: true,
+      visualHTML: visualHTML,
       tab2Label: "💡 白話精講",
-      svg: svg,
-      tab2HTML: buildCardPlainHTML(c, { head: "📌 用本題自己的內容直接看懂", optOrder: optOrder }),
+      tab2HTML: visualHTML,
       hideLinkBox: true
     };
   }
@@ -2266,46 +2268,409 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
   }
 
   /* =====================================================================
-     10. Renderer & Event Wiring
+     10. Interactive Micro-Labs, SVG Lightbox & Same-Concept Siblings
+     ===================================================================== */
+  function toBin8(n) {
+    var s = (Number(n) & 255).toString(2);
+    while (s.length < 8) s = "0" + s;
+    return s;
+  }
+
+  function toBinN(n, bits) {
+    var s = (Number(n) >>> 0).toString(2);
+    while (s.length < bits) s = "0" + s;
+    return s.slice(-bits);
+  }
+
+  function buildMicroLabHTML(c, vis) {
+    if (!c || !vis) return "";
+    var probe = (String(c.en_q || "") + " " + String(c.topic || "") + " " + String(c.core_en || "")).toLowerCase();
+
+    // Lab A: STP 4096 Bridge Priority + VLAN Calculator
+    if (vis.id === "STP_BRIDGE_ID_4096") {
+      var initPri = /4096/.test(String(c.ans_en || "")) && /units/.test(probe) ? 4096 : 32768;
+      var vm = String(c.cli || "").match(/\bvlan\s+(\d{1,4})\b/i);
+      var initVlan = vm ? Math.max(1, Math.min(4094, Number(vm[1]))) : 1;
+      return '<div class="cv-lab" data-cv-lab="STP4096" data-pri="' + initPri + '" data-vlan="' + initVlan + '">'
+        + '<div class="cv-lab-head"><span>🎛️ 5 秒動手玩：Bridge Priority + VLAN 即時試算</span><span class="cv-lab-hint">點一下就懂 4096</span></div>'
+        + '<div class="cv-lab-ctrls">'
+        + '<button type="button" class="cv-lab-btn" data-stp-step="-4096">−4096</button>'
+        + '<span class="cv-lab-val" data-stp-pri-val>' + initPri + "</span>"
+        + '<button type="button" class="cv-lab-btn" data-stp-step="4096">+4096</button>'
+        + '<label class="cv-lab-lbl">VLAN <input type="number" class="cv-lab-input" data-stp-vlan min="1" max="4094" value="' + initVlan + '"></label>'
+        + '<button type="button" class="cv-lab-chip" data-stp-set="0">0</button>'
+        + '<button type="button" class="cv-lab-chip" data-stp-set="4096">4096</button>'
+        + '<button type="button" class="cv-lab-chip" data-stp-set="24576">24576</button>'
+        + '<button type="button" class="cv-lab-chip" data-stp-set="32768">32768</button>'
+        + "</div>"
+        + '<div class="cv-lab-out" data-stp-out></div>'
+        + "</div>";
+    }
+
+    // Lab B: IPv4 LPM & Subnet Binary / Prefix Explorer
+    if (vis.id === "SUBNET_LPM_LIVE" || vis.id === "SUBNET_BLOCK_LIVE") {
+      var dyn = extractDynContext(c);
+      var targetIp = dyn.ips.find(function (ip) { return !/\.0$/.test(ip); }) || "";
+      var allScan = [c.options ? c.options.map(optText).join(" ") : "", c.cli || "", c.core_en || "", c.en_q || ""].join(" ");
+      var mCidrs = allScan.match(/\b(?:\d{1,3}\.){3}\d{1,3}\/\d{1,2}\b/g) || dyn.cidrs || [];
+      var bestCi = null;
+      if (targetIp && isValidIpv4(targetIp)) {
+        var tInt = ipToInt(targetIp);
+        for (var mc = 0; mc < mCidrs.length; mc++) {
+          var cand = calcCidr(mCidrs[mc]);
+          if (cand && cand.prefix >= 24 && cand.prefix <= 30 && ipInCidr(tInt, cand)) {
+            if (!bestCi || cand.prefix > bestCi.prefix) bestCi = cand;
+          }
+        }
+      }
+      var ci = bestCi || calcCidr(dyn.cidrs[0] || "10.10.13.208/29") || calcCidr("10.10.13.208/29");
+      if (!targetIp) targetIp = ci.first;
+      var initP = (ci.prefix >= 24 && ci.prefix <= 30) ? ci.prefix : 28;
+      var prefBtns = [24, 25, 26, 27, 28, 29, 30].map(function (p) {
+        return '<button type="button" class="cv-lab-chip' + (p === initP ? " active" : "") + '" data-sub-p="' + p + '">/' + p + "</button>";
+      }).join("");
+      return '<div class="cv-lab" data-cv-lab="SUBNET" data-base-ip="' + esc(targetIp) + '" data-cur-p="' + initP + '" data-bin="0">'
+        + '<div class="cv-lab-head"><span>🎛️ 5 秒動手玩：切換遮罩看區塊與二進位對齊</span><span class="cv-lab-hint">目標 IP：' + esc(targetIp) + "</span></div>"
+        + '<div class="cv-lab-ctrls">' + prefBtns
+        + '<button type="button" class="cv-lab-btn" data-sub-bin-tog="1">🔢 顯示二進位</button>'
+        + "</div>"
+        + '<div class="cv-lab-out" data-sub-out></div>'
+        + "</div>";
+    }
+
+    // Lab C: IPv6 EUI-64 3-Step Interactive Stepper
+    if (vis.id === "IPV6_EUI64") {
+      var mm = (String(c.en_q || "") + " " + String(c.core_en || "")).match(/\b([0-9a-fA-F]{2}[:-][0-9a-fA-F]{2}[:-][0-9a-fA-F]{2}[:-][0-9a-fA-F]{2}[:-][0-9a-fA-F]{2}[:-][0-9a-fA-F]{2}|[0-9a-fA-F]{4}\.[0-9a-fA-F]{4}\.[0-9a-fA-F]{4})\b/);
+      var macRaw = mm ? mm[1].replace(/[^0-9a-fA-F]/g, "").toUpperCase() : "001A2B3C4D5E";
+      if (macRaw.length !== 12) macRaw = "001A2B3C4D5E";
+      return '<div class="cv-lab" data-cv-lab="EUI64" data-mac="' + macRaw + '" data-step="1">'
+        + '<div class="cv-lab-head"><span>🎛️ 5 秒動手玩：EUI-64 三步位元翻轉演示</span><span class="cv-lab-hint">點步驟看變化</span></div>'
+        + '<div class="cv-lab-ctrls">'
+        + '<button type="button" class="cv-lab-chip active" data-eui-step="1">① 原始 48-bit MAC</button>'
+        + '<button type="button" class="cv-lab-chip" data-eui-step="2">② 切半塞 FFFE</button>'
+        + '<button type="button" class="cv-lab-chip" data-eui-step="3">③ 第 7 位反轉 (U/L)</button>'
+        + "</div>"
+        + '<div class="cv-lab-out" data-eui-out></div>'
+        + "</div>";
+    }
+
+    // Lab D: ACL Wildcard Mask Live Inverter
+    if (/\bwildcard\b/.test(probe)) {
+      var wmP = 24;
+      var mp = probe.match(/\/(2[4-9]|30)\b/);
+      if (mp) wmP = Number(mp[1]);
+      var wBtns = [24, 25, 26, 27, 28, 29, 30].map(function (p) {
+        return '<button type="button" class="cv-lab-chip' + (p === wmP ? " active" : "") + '" data-wc-p="' + p + '">/' + p + "</button>";
+      }).join("");
+      return '<div class="cv-lab" data-cv-lab="WILDCARD" data-cur-p="' + wmP + '">'
+        + '<div class="cv-lab-head"><span>🎛️ 5 秒動手玩：Subnet Mask ↔ Wildcard 反相器</span><span class="cv-lab-hint">0=必同 · 1=忽略</span></div>'
+        + '<div class="cv-lab-ctrls">' + wBtns + "</div>"
+        + '<div class="cv-lab-out" data-wc-out></div>'
+        + "</div>";
+    }
+
+    return "";
+  }
+
+  function wireMicroLab(cardEl) {
+    var lab = cardEl.querySelector("[data-cv-lab]");
+    if (!lab) return;
+    var stop = function (e) { e.stopPropagation(); };
+    lab.addEventListener("click", stop);
+    lab.addEventListener("keydown", stop);
+
+    var type = lab.getAttribute("data-cv-lab");
+    if (type === "STP4096") {
+      var renderStp = function () {
+        var pri = Math.max(0, Math.min(61440, Number(lab.getAttribute("data-pri")) || 0));
+        pri = Math.round(pri / 4096) * 4096;
+        if (pri > 61440) pri = 61440;
+        var vlan = Math.max(1, Math.min(4094, Number(lab.getAttribute("data-vlan")) || 1));
+        lab.setAttribute("data-pri", String(pri));
+        lab.setAttribute("data-vlan", String(vlan));
+        var pVal = lab.querySelector("[data-stp-pri-val]");
+        if (pVal) pVal.textContent = String(pri);
+        var vInp = lab.querySelector("[data-stp-vlan]");
+        if (vInp && Number(vInp.value) !== vlan) vInp.value = String(vlan);
+        lab.querySelectorAll("[data-stp-set]").forEach(function (b) {
+          b.classList.toggle("active", Number(b.getAttribute("data-stp-set")) === pri);
+        });
+        var eff = pri + vlan;
+        var hi4 = toBinN(pri / 4096, 4);
+        var lo12 = toBinN(vlan, 12);
+        var out = lab.querySelector("[data-stp-out]");
+        if (out) {
+          out.innerHTML =
+            '<div class="cv-lab-bits"><span class="cv-bit-net" title="前 4-bit Priority">' + hi4 + '</span><span class="cv-bit-host" title="後 12-bit VLAN ID">' + lo12 + "</span>"
+            + '<span class="cv-lab-eq"> → 實際有效值 <strong>' + pri + " + " + vlan + " = " + eff + "</strong></span></div>"
+            + '<div class="cv-lab-cli">SW1(config)# spanning-tree vlan ' + vlan + " priority " + pri + "</div>";
+        }
+      };
+      lab.querySelectorAll("[data-stp-step]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          lab.setAttribute("data-pri", String((Number(lab.getAttribute("data-pri")) || 0) + Number(this.getAttribute("data-stp-step"))));
+          renderStp();
+        });
+      });
+      lab.querySelectorAll("[data-stp-set]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          lab.setAttribute("data-pri", this.getAttribute("data-stp-set"));
+          renderStp();
+        });
+      });
+      var vEl = lab.querySelector("[data-stp-vlan]");
+      if (vEl) vEl.addEventListener("input", function () {
+        lab.setAttribute("data-vlan", this.value || "1");
+        renderStp();
+      });
+      renderStp();
+    } else if (type === "SUBNET") {
+      var renderSub = function () {
+        var ip = lab.getAttribute("data-base-ip") || "10.10.13.214";
+        var p = Number(lab.getAttribute("data-cur-p")) || 28;
+        var showBin = lab.getAttribute("data-bin") === "1";
+        var info = calcCidr(ip + "/" + p);
+        if (!info) return;
+        lab.querySelectorAll("[data-sub-p]").forEach(function (b) {
+          b.classList.toggle("active", Number(b.getAttribute("data-sub-p")) === p);
+        });
+        var bTog = lab.querySelector("[data-sub-bin-tog]");
+        if (bTog) {
+          bTog.classList.toggle("active", showBin);
+          bTog.textContent = showBin ? "🔢 隱藏二進位" : "🔢 顯示二進位";
+        }
+        var lastOctIp = Number(ip.split(".")[3]);
+        var lastOctNet = Number(info.net.split(".")[3]);
+        var netBits = Math.max(0, Math.min(8, p - 24));
+        var ipB = toBin8(lastOctIp);
+        var netB = toBin8(lastOctNet);
+        var binHTML = showBin
+          ? '<div class="cv-lab-bits" style="margin-top:6px;">末位組 IP：'
+            + '<span class="cv-bit-net">' + ipB.slice(0, netBits) + '</span><span class="cv-bit-host">' + ipB.slice(netBits) + "</span>"
+            + '　網段起點：<span class="cv-bit-net">' + netB.slice(0, netBits) + '</span><span class="cv-bit-host">' + netB.slice(netBits) + "</span></div>"
+          : "";
+        var out = lab.querySelector("[data-sub-out]");
+        if (out) {
+          out.innerHTML =
+            '<div class="cv-lab-cli">遮罩 ' + info.mask + "｜區塊大小 <strong>" + info.blockSize + "</strong>｜可用 <strong>" + info.hosts + "</strong> 台</div>"
+            + '<div class="cv-lab-cli">網段 ' + info.net + " ～ 廣播 " + info.bcast + "（可用 " + info.first + " – " + info.last + "）</div>"
+            + binHTML;
+        }
+      };
+      lab.querySelectorAll("[data-sub-p]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          lab.setAttribute("data-cur-p", this.getAttribute("data-sub-p"));
+          renderSub();
+        });
+      });
+      var bt = lab.querySelector("[data-sub-bin-tog]");
+      if (bt) bt.addEventListener("click", function () {
+        lab.setAttribute("data-bin", lab.getAttribute("data-bin") === "1" ? "0" : "1");
+        renderSub();
+      });
+      renderSub();
+    } else if (type === "EUI64") {
+      var renderEui = function () {
+        var mac = lab.getAttribute("data-mac") || "001A2B3C4D5E";
+        var step = Number(lab.getAttribute("data-step")) || 1;
+        lab.querySelectorAll("[data-eui-step]").forEach(function (b) {
+          b.classList.toggle("active", Number(b.getAttribute("data-eui-step")) === step);
+        });
+        var firstByte = parseInt(mac.slice(0, 2), 16);
+        var flippedByte = firstByte ^ 2;
+        var origBin = toBin8(firstByte);
+        var flipBin = toBin8(flippedByte);
+        var fHex = flippedByte.toString(16).toUpperCase();
+        if (fHex.length < 2) fHex = "0" + fHex;
+        var out = lab.querySelector("[data-eui-out]");
+        if (!out) return;
+        if (step === 1) {
+          out.innerHTML = '<div class="cv-lab-cli">48-bit MAC：<strong>' + mac.slice(0, 4) + "." + mac.slice(4, 8) + "." + mac.slice(8, 12) + "</strong>（前半 " + mac.slice(0, 6) + "｜後半 " + mac.slice(6, 12) + "）</div>";
+        } else if (step === 2) {
+          out.innerHTML = '<div class="cv-lab-cli">插入 FFFE → <strong>' + mac.slice(0, 4) + ":" + mac.slice(4, 6) + "FF:FE" + mac.slice(6, 8) + ":" + mac.slice(8, 12) + "</strong>（補滿 64 bits！）</div>";
+        } else {
+          out.innerHTML = '<div class="cv-lab-bits">首字元 0x' + mac.slice(0, 2) + "：" + origBin.slice(0, 6) + '<span class="cv-bit-flip">' + origBin[6] + "</span>" + origBin[7]
+            + " → 0x" + fHex + "：" + flipBin.slice(0, 6) + '<span class="cv-bit-flip">' + flipBin[6] + "</span>" + flipBin[7] + "</div>"
+            + '<div class="cv-lab-cli">完成 EUI-64：<strong>' + fHex + mac.slice(2, 4) + ":" + mac.slice(4, 6) + "FF:FE" + mac.slice(6, 8) + ":" + mac.slice(8, 12) + "</strong></div>";
+        }
+      };
+      lab.querySelectorAll("[data-eui-step]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          lab.setAttribute("data-step", this.getAttribute("data-eui-step"));
+          renderEui();
+        });
+      });
+      renderEui();
+    } else if (type === "WILDCARD") {
+      var renderWc = function () {
+        var p = Number(lab.getAttribute("data-cur-p")) || 24;
+        var info = calcCidr("192.168.1.0/" + p);
+        if (!info) return;
+        lab.querySelectorAll("[data-wc-p]").forEach(function (b) {
+          b.classList.toggle("active", Number(b.getAttribute("data-wc-p")) === p);
+        });
+        var out = lab.querySelector("[data-wc-out]");
+        if (out) {
+          out.innerHTML =
+            '<div class="cv-lab-cli">255.255.255.255 − ' + info.mask + " ＝ <strong>" + info.wildcard + "</strong></div>"
+            + '<div class="cv-lab-cli">ACL 寫法：<code>permit 192.168.1.0 ' + info.wildcard + "</code>（涵蓋 " + info.size + " 個位址）</div>";
+        }
+      };
+      lab.querySelectorAll("[data-wc-p]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          lab.setAttribute("data-cur-p", this.getAttribute("data-wc-p"));
+          renderWc();
+        });
+      });
+      renderWc();
+    }
+  }
+
+  /* ---------- Full-Screen SVG Zoom Lightbox ---------- */
+  function openSvgLightbox(svgHtml, title) {
+    var lb = document.getElementById("cvSvgLightbox");
+    if (!lb) {
+      lb = document.createElement("div");
+      lb.id = "cvSvgLightbox";
+      lb.className = "cv-lb-backdrop";
+      lb.innerHTML =
+        '<div class="cv-lb-card" role="dialog" aria-modal="true" aria-label="圖解放大檢視">'
+        + '<div class="cv-lb-head"><span class="cv-lb-title" id="cvLbTitle"></span><button type="button" class="cv-lb-close" id="cvLbClose" aria-label="關閉放大檢視">✕</button></div>'
+        + '<div class="cv-lb-body" id="cvLbBody"></div>'
+        + "</div>";
+      document.body.appendChild(lb);
+      lb.addEventListener("click", function (e) {
+        if (e.target === lb) lb.classList.remove("open");
+      });
+      document.getElementById("cvLbClose").addEventListener("click", function () {
+        lb.classList.remove("open");
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && lb.classList.contains("open")) {
+          e.stopPropagation();
+          lb.classList.remove("open");
+        }
+      });
+    }
+    var tEl = document.getElementById("cvLbTitle");
+    var bEl = document.getElementById("cvLbBody");
+    if (tEl) tEl.textContent = title || "圖解放大檢視";
+    if (bEl) bEl.innerHTML = svgHtml || "";
+    lb.classList.add("open");
+  }
+
+  /* ---------- Lazy Same-Micro-Concept Sibling Index ---------- */
+  var siblingIndex = null;
+  var siblingBuilding = false;
+  function ensureSiblingIndex() {
+    if (siblingIndex || siblingBuilding) return siblingIndex;
+    if (!window.__CCNA_BRIDGE__ || typeof window.__CCNA_BRIDGE__.getAllCards !== "function") return null;
+    var all = window.__CCNA_BRIDGE__.getAllCards() || [];
+    if (!all.length) return null;
+    siblingBuilding = true;
+    var byVisDeck = {};
+    var byVis = {};
+    var byDeck = {};
+    var byId = {};
+    for (var i = 0; i < all.length; i++) {
+      var card = all[i];
+      if (!card || !card.id) continue;
+      var v = resolveCardVisual(card, null, null);
+      var rec = { id: card.id, badge: card.badge || card.id, deck: card.deck || "", visId: v.id, ans: clip(stripMd(String(card.ans_zh || card.ans_en || card.topic || "")), 14), card: card };
+      byId[card.id] = rec;
+      var vdKey = v.id + "|" + rec.deck;
+      (byVisDeck[vdKey] = byVisDeck[vdKey] || []).push(rec);
+      (byVis[v.id] = byVis[v.id] || []).push(rec);
+      (byDeck[rec.deck] = byDeck[rec.deck] || []).push(rec);
+    }
+    siblingIndex = { byVisDeck: byVisDeck, byVis: byVis, byDeck: byDeck, byId: byId };
+    siblingBuilding = false;
+    return siblingIndex;
+  }
+
+  function findMicroSiblings(c, vis) {
+    if (!c || !c.id || !vis) return [];
+    var idx = ensureSiblingIndex();
+    if (!idx) return [];
+    var out = [];
+    var seen = {};
+    seen[c.id] = 1;
+    var isGeneric = (vis.id === "MCQ_CONTRAST" || vis.id === "CLOZE_CONCEPT_MAP" || vis.id === "DD_VISUAL");
+    var addFrom = function (arr) {
+      if (!arr) return;
+      for (var i = 0; i < arr.length && out.length < 3; i++) {
+        if (!seen[arr[i].id]) { seen[arr[i].id] = 1; out.push(arr[i]); }
+      }
+    };
+    if (!isGeneric) {
+      addFrom(idx.byVisDeck[vis.id + "|" + (c.deck || "")]);
+      if (out.length < 3) addFrom(idx.byVis[vis.id]);
+    } else {
+      addFrom(idx.byDeck[c.deck || ""]);
+    }
+    return out;
+  }
+
+  /* =====================================================================
+     11. Renderer & Event Wiring
      ===================================================================== */
   function renderCardHTML(c, selOrig, optOrder) {
     var vis = resolveCardVisual(c, selOrig, optOrder);
     var dyn = extractDynContext(c);
-    var steps = buildStepBreakdown(c, optOrder);
-    var linkBoxHTML = vis.hideLinkBox ? "" : buildCardLinkBoxHTML(c, optOrder);
+    var isCloze = /\[\s*\.{2,}\s*\]/.test(String(c.en_q || ""));
+    var linkBoxHTML = (!vis.singlePane && !vis.hideLinkBox && isCloze) ? buildCardLinkBoxHTML(c, optOrder) : "";
+    var labHTML = buildMicroLabHTML(c, vis);
+    var siblings = findMicroSiblings(c, vis);
 
     var dynPills = [];
-    if (dyn.cidrs.length) dynPills.push("網段：" + dyn.cidrs.join(" / "));
-    else if (dyn.ips.length) dynPills.push("IP：" + dyn.ips.slice(0, 2).join(" · "));
-    if (dyn.v6) dynPills.push("IPv6：" + dyn.v6);
-    if (dyn.vlan) dynPills.push(dyn.vlan);
-    if (dyn.cli) dynPills.push("指令：" + dyn.cli);
+    if (!vis.singlePane) {
+      if (dyn.cidrs.length) dynPills.push("網段：" + dyn.cidrs.join(" / "));
+      else if (dyn.ips.length) dynPills.push("IP：" + dyn.ips.slice(0, 2).join(" · "));
+      if (dyn.v6) dynPills.push("IPv6：" + dyn.v6);
+      if (dyn.vlan) dynPills.push(dyn.vlan);
+      if (dyn.cli && !(c.cli && String(c.cli).trim())) dynPills.push("指令：" + dyn.cli);
+    }
 
-    var svgPane =
-      '<div class="cv-pane' + (activeTabPref === "SVG" ? " active" : "") + '" data-cv-pane="SVG">'
-      + '<div class="cv-svg-wrap">' + vis.svg + "</div>"
-      + linkBoxHTML
-      + (dynPills.length
-          ? '<div class="cv-dyn-bar">' + dynPills.map(function (t) { return '<span class="cv-dyn-pill">' + esc(t) + "</span>"; }).join("") + "</div>"
-          : "")
-      + "</div>";
+    var sibHTML = siblings.length
+      ? '<div class="cv-rel-row">'
+        + '<span class="cv-rel-lbl">🔗 同微觀念：</span>'
+        + siblings.map(function (sb, si) {
+            return '<button type="button" class="cv-rel-pill" data-cv-sib-idx="' + si + '" data-cv-sib-id="' + esc(sb.id) + '" title="點擊浮動預覽此關聯題">'
+              + esc(sb.badge + (sb.ans ? (" · " + sb.ans) : ""))
+              + "</button>";
+          }).join("")
+        + "</div>"
+      : "";
 
-    var analogyPane =
-      '<div class="cv-pane' + (activeTabPref === "ANALOGY" ? " active" : "") + '" data-cv-pane="ANALOGY">'
-      + vis.tab2HTML
-      + "</div>";
-
-    var stepsPane =
-      '<div class="cv-pane' + (activeTabPref === "STEPS" ? " active" : "") + '" data-cv-pane="STEPS">'
-      + '<div class="cv-steps">'
-      + steps.map(function (st) {
-          return '<div class="cv-step ' + st.cls + '">'
-            + '<div class="cv-step-lbl">' + st.lbl + "</div>"
-            + '<div class="cv-step-body">' + st.body + "</div>"
-            + "</div>";
-        }).join("")
-      + "</div>"
-      + "</div>";
+    var bodyHTML = "";
+    var tabsHTML = "";
+    if (vis.singlePane) {
+      bodyHTML = '<div class="cv-pane active" data-cv-pane="SVG">' + (vis.visualHTML || "") + labHTML + "</div>";
+    } else {
+      var curTab = activeTabPref === "ANALOGY" ? "ANALOGY" : "SVG";
+      var svgPane =
+        '<div class="cv-pane' + (curTab === "SVG" ? " active" : "") + '" data-cv-pane="SVG">'
+        + '<div class="cv-svg-wrap cv-zoomable" role="button" tabindex="0" aria-label="點擊放大檢視圖解">'
+        + vis.svg
+        + '<span class="cv-zoom-hint">🔍 放大</span>'
+        + "</div>"
+        + labHTML
+        + linkBoxHTML
+        + (dynPills.length
+            ? '<div class="cv-dyn-bar">' + dynPills.map(function (t) { return '<span class="cv-dyn-pill">' + esc(t) + "</span>"; }).join("") + "</div>"
+            : "")
+        + "</div>";
+      var analogyPane =
+        '<div class="cv-pane' + (curTab === "ANALOGY" ? " active" : "") + '" data-cv-pane="ANALOGY">'
+        + vis.tab2HTML
+        + "</div>";
+      bodyHTML = svgPane + analogyPane;
+      tabsHTML =
+        '<div class="cv-tabs" role="tablist" aria-label="Explanation View Mode">'
+        + '<button type="button" class="cv-tab' + (curTab === "SVG" ? " active" : "") + '" data-cv-tab="SVG">🎨 本題圖解</button>'
+        + '<button type="button" class="cv-tab' + (curTab === "ANALOGY" ? " active" : "") + '" data-cv-tab="ANALOGY">' + esc(vis.tab2Label || "💡 白話精講") + "</button>"
+        + "</div>";
+    }
 
     return '<section class="cv-card" data-cv-card-id="' + esc(c.id || "") + '" data-cv-vis-id="' + esc(vis.id || "") + '">'
       + '<div class="cv-head">'
@@ -2313,15 +2678,12 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
       + '<span class="cv-title">💡 換個方式看懂這題</span>'
       + '<span class="cv-arch-badge">' + esc(vis.badge) + "</span>"
       + "</div>"
-      + '<div class="cv-tabs" role="tablist" aria-label="Explanation View Mode">'
-      + '<button type="button" class="cv-tab' + (activeTabPref === "SVG" ? " active" : "") + '" data-cv-tab="SVG">🎨 本題圖解</button>'
-      + '<button type="button" class="cv-tab' + (activeTabPref === "ANALOGY" ? " active" : "") + '" data-cv-tab="ANALOGY">' + esc(vis.tab2Label || "💡 白話精講") + "</button>"
-      + '<button type="button" class="cv-tab' + (activeTabPref === "STEPS" ? " active" : "") + '" data-cv-tab="STEPS">🎯 解題與避坑</button>'
+      + tabsHTML
       + "</div>"
-      + "</div>"
-      + svgPane + analogyPane + stepsPane
+      + bodyHTML
+      + sibHTML
       + '<div class="cv-foot">'
-      + '<span class="cv-foot-hint">依本題內容即時繪製 · 100% 離線可用</span>'
+      + '<span class="cv-foot-hint">' + (vis.singlePane ? "零截斷重點卡 · 100% 離線可用" : "點圖可放大檢視 · 100% 離線可用") + "</span>"
       + '<button type="button" class="cv-ai-link" data-cv-copy-ai="1">📋 複製圖解提問稿去問 AI (G)</button>'
       + "</div>"
       + "</section>";
@@ -2344,6 +2706,47 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
         });
       });
     });
+
+    // Click-to-zoom SVG lightbox
+    var zoomWrap = cardEl.querySelector(".cv-svg-wrap.cv-zoomable");
+    if (zoomWrap) {
+      var triggerZoom = function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var svgEl = zoomWrap.querySelector("svg");
+        var badgeEl = cardEl.querySelector(".cv-arch-badge");
+        if (svgEl) openSvgLightbox(svgEl.outerHTML, (c.badge ? (c.badge + " · ") : "") + (badgeEl ? badgeEl.textContent : "圖解放大"));
+      };
+      zoomWrap.addEventListener("click", triggerZoom);
+      zoomWrap.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") triggerZoom(e);
+      });
+    }
+
+    // Interactive micro-lab
+    wireMicroLab(cardEl);
+
+    // Same-micro-concept sibling pills -> Quick-Peek
+    var sibBtns = cardEl.querySelectorAll("[data-cv-sib-id]");
+    if (sibBtns.length) {
+      var idx = ensureSiblingIndex();
+      var sibCards = [];
+      sibBtns.forEach(function (b) {
+        var sid = b.getAttribute("data-cv-sib-id");
+        if (idx && idx.byId[sid]) sibCards.push(idx.byId[sid].card);
+      });
+      var badgeEl2 = cardEl.querySelector(".cv-arch-badge");
+      var subLabel = "🔗 同微觀念串聯對照（" + (badgeEl2 ? badgeEl2.textContent : "") + "）";
+      sibBtns.forEach(function (b, bi) {
+        b.addEventListener("click", function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (sibCards.length && window.__CCNA_BRIDGE__ && typeof window.__CCNA_BRIDGE__.openPeekCards === "function") {
+            window.__CCNA_BRIDGE__.openPeekCards(sibCards, bi, subLabel);
+          }
+        });
+      });
+    }
 
     var aiLink = cardEl.querySelector("[data-cv-copy-ai]");
     if (aiLink) {

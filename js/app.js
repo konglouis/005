@@ -274,8 +274,64 @@ window.__CCNA_START_APP__ = function () {
     return fmtRich(s);
   }
 
+  function isSolutionTrKey(key) {
+    var k = String(key || "");
+    return k === "core" || k === "trap" || k === "fcans" || k.indexOf("ans-") === 0 || k.indexOf("bd-") === 0 || k.indexOf("wf-") === 0;
+  }
+
   function isTrKeyOpen(key) {
-    return (typeof lockedItems[key] === "boolean") ? lockedItems[key] : Boolean(showBi);
+    if (typeof lockedItems[key] === "boolean") return lockedItems[key];
+    if (showBi) return true;
+    return Boolean(db.explainZh && isSolutionTrKey(key));
+  }
+
+  function buildWrongFocusHTML(c, selOrig, optOrder, opts) {
+    opts = opts || {};
+    if (!c || !c.options || !c.options.length || !c.answer || !c.answer.length) return "";
+    if (!selOrig || !selOrig.length) return "";
+    var sSel = selOrig.slice().sort(function (a, b) { return a - b; }).join(",");
+    var sAns = c.answer.slice().sort(function (a, b) { return a - b; }).join(",");
+    if (sSel === sAns) return "";
+    var isPeek = Boolean(opts.isPeek);
+    var trAttr = isPeek ? "data-rptr" : "data-trkey";
+    var zhPrefix = isPeek ? "rp-zh-" : "zh-";
+    var openFn = opts.openFn || isTrKeyOpen;
+
+    var wrongPicked = selOrig.filter(function (oi) { return c.answer.indexOf(oi) === -1 && c.options[oi]; });
+    var rightAll = c.answer.filter(function (oi) { return c.options[oi]; });
+    if (!wrongPicked.length && !rightAll.length) return "";
+
+    function makeBlock(oi, isRight) {
+      var dispPos = optOrder.indexOf(oi);
+      var letter = dispPos !== -1 ? LETTERS[dispPos] : "?";
+      var optObj = c.options[oi];
+      var noteObj = (c.opt_notes && c.opt_notes[oi]) ? c.opt_notes[oi] : null;
+      var eKey = "wf-exp-" + oi;
+      var eOpen = openFn(eKey);
+      var optZh = (optObj && optObj.zh) ? String(optObj.zh).trim() : "";
+      var expEn = (noteObj && noteObj.en) ? String(noteObj.en).trim() : "";
+      var expZh = (noteObj && noteObj.zh) ? String(noteObj.zh).trim() : "";
+      var trBtn = expZh
+        ? '<button type="button" class="tr-btn sm ' + (eOpen ? 'locked' : '') + '" ' + trAttr + '="' + eKey + '" title="點擊展開或收合中文解析">' + (eOpen ? '<span class="tr-dot"></span>' : '') + '<span>文A</span></button>'
+        : '';
+      return '<div class="wf-block ' + (isRight ? 'is-right' : 'is-wrong') + '">'
+        + '<div class="wf-row-top">'
+        + '<span class="wf-badge ' + (isRight ? 'ok' : 'no') + '">' + (isRight ? ('✓ 正解是 ' + letter) : ('✕ 你選了 ' + letter)) + '</span>'
+        + '<span class="wf-opt-text">' + fmtRich(cleanOpt(optObj.en)) + (optZh && (eOpen || showBi) ? ('<span class="wf-opt-zh"> · ' + fmtRich(optZh) + '</span>') : '') + '</span>'
+        + trBtn
+        + '</div>'
+        + (expEn ? '<div class="wf-reason-en">' + fmtRich(expEn) + '</div>' : '')
+        + (expZh ? '<div class="sol-zh-drawer ' + (eOpen ? 'open' : '') + '" id="' + zhPrefix + eKey + '">' + fmtRich(expZh) + '</div>' : '')
+        + '</div>';
+    }
+
+    var trapSummary = (openFn("trap") && c.trap_zh) ? c.trap_zh : (c.trap_en || c.trap_zh || "");
+    return '<div class="wrong-focus-card">'
+      + '<div class="wf-head"><span>🎯 錯因直擊：先搞懂你為什麼選錯</span><span class="wf-sub">直接對比你的選擇 vs 正解</span></div>'
+      + wrongPicked.map(function (oi) { return makeBlock(oi, false); }).join("")
+      + rightAll.map(function (oi) { return makeBlock(oi, true); }).join("")
+      + (trapSummary ? '<div class="wf-trap">⚡ <b>關鍵分水嶺：</b>' + fmtRich(trapSummary) + '</div>' : '')
+      + '</div>';
   }
 
   function renderCorrectAnswerSpotlight(c) {
@@ -853,6 +909,48 @@ window.__CCNA_START_APP__ = function () {
     return s;
   }
 
+  function fmtNoteMarkdown(str) {
+    if (!str) return "";
+    var raw = String(str).replace(/\r\n/g, "\n");
+    var codeBlocks = [];
+    raw = raw.replace(/```[a-zA-Z0-9_-]*\n?([\s\S]*?)```/g, function (_, code) {
+      var idx = codeBlocks.length;
+      codeBlocks.push('<pre class="cli-pre" style="margin:7px 0;font-size:0.78rem;">' + esc(code.trim()) + '</pre>');
+      return "\n@@NMDCODE_" + idx + "@@\n";
+    });
+    var lines = raw.split("\n");
+    var html = [];
+    var listType = "";
+    function closeList() {
+      if (listType) { html.push("</" + listType + ">"); listType = ""; }
+    }
+    for (var i = 0; i < lines.length; i++) {
+      var ln = lines[i];
+      var trimmed = ln.trim();
+      var mCb = trimmed.match(/^@@NMDCODE_(\d+)@@$/);
+      if (mCb) { closeList(); html.push(codeBlocks[Number(mCb[1])] || ""); continue; }
+      if (!trimmed) { closeList(); continue; }
+      var mH = trimmed.match(/^#{1,4}\s+(.+)$/);
+      if (mH) { closeList(); html.push('<div class="note-md-h">' + fmtRich(mH[1]) + '</div>'); continue; }
+      var mUl = trimmed.match(/^[-*•]\s+(.+)$/);
+      if (mUl) {
+        if (listType !== "ul") { closeList(); listType = "ul"; html.push('<ul class="note-md-ul">'); }
+        html.push('<li>' + fmtRich(mUl[1]) + '</li>');
+        continue;
+      }
+      var mOl = trimmed.match(/^\d+[.)]\s+(.+)$/);
+      if (mOl) {
+        if (listType !== "ol") { closeList(); listType = "ol"; html.push('<ol class="note-md-ul">'); }
+        html.push('<li>' + fmtRich(mOl[1]) + '</li>');
+        continue;
+      }
+      closeList();
+      html.push('<p class="note-md-p">' + fmtRich(trimmed) + '</p>');
+    }
+    closeList();
+    return html.join("");
+  }
+
 
   /* ---------- v31 CISCO-STYLE SOLVED DRAG & DROP SVG ANSWER DIAGRAM GENERATOR ---------- */
   function svgEsc(s) {
@@ -1116,6 +1214,7 @@ window.__CCNA_START_APP__ = function () {
     aiOpenApp: true,
     fontSize: "md",
     autoBilingual: false,
+    explainZh: true,
     qaTogether: false,
     shuffleOptions: true,
     shuffleCards: false,
@@ -1126,6 +1225,7 @@ window.__CCNA_START_APP__ = function () {
   var pendingForcePush = false;
   var pendingForceToast = "";
   var draftNoteByCard = {};
+  var noteEditModeByCard = {};
   var draftCliByCard = {};
   var draftCliOpenByCard = {};
   var draftRecallByCard = {};
@@ -1232,6 +1332,7 @@ window.__CCNA_START_APP__ = function () {
         if (typeof p.aiOpenApp === "boolean") db.aiOpenApp = p.aiOpenApp;
         if (p.fontSize === "sm" || p.fontSize === "md" || p.fontSize === "lg") db.fontSize = p.fontSize;
         db.autoBilingual = Boolean(p.autoBilingual);
+        if (typeof p.explainZh === "boolean") db.explainZh = p.explainZh;
         if (typeof p.qaTogether === "boolean") db.qaTogether = p.qaTogether;
         if (typeof p.shuffleOptions === "boolean") db.shuffleOptions = p.shuffleOptions;
         if (typeof p.shuffleCards === "boolean") db.shuffleCards = p.shuffleCards;
@@ -2184,6 +2285,11 @@ window.__CCNA_START_APP__ = function () {
     applyFontSize();
     document.getElementById("prefQaTogether").classList.toggle("on", db.qaTogether);
     document.getElementById("prefAutoBi").classList.toggle("on", db.autoBilingual);
+    var pExZh = document.getElementById("prefExplainZh");
+    if (pExZh) {
+      pExZh.classList.toggle("on", Boolean(db.explainZh));
+      pExZh.setAttribute("aria-checked", db.explainZh ? "true" : "false");
+    }
     document.getElementById("prefShufOpts").classList.toggle("on", db.shuffleOptions);
     document.getElementById("prefShufCards").classList.toggle("on", db.shuffleCards);
     var aqSw = document.getElementById("prefAiQuickJump");
@@ -2621,14 +2727,16 @@ window.__CCNA_START_APP__ = function () {
       var ansLetters = c.answer && c.answer.length ? getLettersForOrig(c.answer) : (isDD ? "Drag & Drop 正確配對圖解" : "CLI Lab / Concept");
       var vCls = (c.vote || "").indexOf("Disputed") !== -1 ? "warn" : "ok";
       var vTxt = isFC ? "✓ 記憶卡背面答案已顯示" : (isDD ? "🧩 " + ansLetters : ("正確答案：" + ansLetters));
+      var isMcqWrong = false;
       if (selectedOrigOpts.length && c.answer && c.answer.length) {
         var sSel = selectedOrigOpts.slice().sort(function (a, b) { return a - b; }).join(",");
         var sAns = c.answer.slice().sort(function (a, b) { return a - b; }).join(",");
         if (sSel === sAns) { vCls = "ok"; vTxt = "✓ 答對了！正確答案：" + ansLetters; }
-        else { vCls = "no"; vTxt = "✕ 你選了 " + getLettersForOrig(selectedOrigOpts) + " · 正確答案：" + ansLetters; }
+        else { vCls = "no"; vTxt = "✕ 你選了 " + getLettersForOrig(selectedOrigOpts) + " · 正確答案：" + ansLetters; isMcqWrong = true; }
       }
 
-      var spotlightHTML = !isDD ? renderCorrectAnswerSpotlight(c) : "";
+      var wrongFocusHTML = isMcqWrong ? buildWrongFocusHTML(c, selectedOrigOpts, currentOptionOrder, { isPeek: false, openFn: isTrKeyOpen }) : "";
+      var spotlightHTML = (!isDD && !wrongFocusHTML) ? renderCorrectAnswerSpotlight(c) : "";
 
       var ddAnswerBlock = "";
       if (isDD) {
@@ -2649,11 +2757,12 @@ window.__CCNA_START_APP__ = function () {
 
       var bdHTML = "";
       if (c.opt_notes && c.opt_notes.length) {
-        var okItems = [], badItems = [];
+        var okItems = [], badItems = [], otherBadItems = [];
         currentOptionOrder.forEach(function (origIdx, dispPos) {
           var n = c.opt_notes[origIdx];
           if (!n) return;
           var ok = c.answer.indexOf(origIdx) !== -1;
+          var wasWrongPicked = !ok && selectedOrigOpts.indexOf(origIdx) !== -1;
           var optObj = (c.options && c.options[origIdx]) ? c.options[origIdx] : null;
           var quoteText = optObj ? cleanOpt(optObj.en) : "";
           var optZhText = (optObj && optObj.zh) ? String(optObj.zh).trim() : "";
@@ -2665,29 +2774,40 @@ window.__CCNA_START_APP__ = function () {
           var expOpen = isTrKeyOpen(expKey);
           var hasExpZh = Boolean(n.zh);
 
-          var block = '<div class="bd-item ' + (ok ? 'ok' : '') + '">'
+          var block = '<div class="bd-item ' + (ok ? 'ok' : (wasWrongPicked ? 'picked-no' : '')) + '">'
             + '<div class="bd-opt-block">'
             + '<div class="bd-opt-quote">'
-            + '<div class="bd-opt-quote-left"><span class="bd-badge ' + (ok ? 'ok' : 'no') + '">' + (ok ? '✓ ' : '✕ ') + LETTERS[dispPos] + '</span>' + (quoteText ? ('<span>' + fmtRich(quoteText) + '</span>') : '') + '</div>'
+            + '<div class="bd-opt-quote-left"><span class="bd-badge ' + (ok ? 'ok' : 'no') + '">' + (ok ? '✓ ' : '✕ ') + LETTERS[dispPos] + (wasWrongPicked ? ' 你的選擇' : '') + '</span>' + (quoteText ? ('<span>' + fmtRich(quoteText) + '</span>') : '') + '</div>'
             + '<div class="bd-opt-tools">'
-            + (hasOptZh ? '<button type="button" class="tr-btn sm ' + (optOpen ? 'locked' : '') + '" data-trkey="' + optKey + '" title="翻譯此選項英文（懸停預覽 / 點擊鎖定）">' + (optOpen ? '<span class="tr-dot"></span>' : '') + '<span>文A</span></button>' : '')
+            + (hasOptZh ? '<button type="button" class="tr-btn sm ' + (optOpen ? 'locked' : '') + '" data-trkey="' + optKey + '" title="點擊展開或收合中文翻譯">' + (optOpen ? '<span class="tr-dot"></span>' : '') + '<span>文A</span></button>' : '')
             + '</div></div>'
             + (hasOptZh ? '<div class="sol-zh-drawer bd-opt-zh ' + (optOpen ? 'open' : '') + '" id="zh-' + optKey + '">' + fmtRich(optZhText) + '</div>' : '')
             + '</div>'
             + '<div class="bd-reason-row">'
             + (n.en ? '<div class="bd-reason-en">' + fmtRich(n.en) + '</div>' : '<div class="bd-reason-en"></div>')
             + '<div class="bd-reason-tools">'
-            + (hasExpZh ? '<button type="button" class="tr-btn sm ' + (expOpen ? 'locked' : '') + '" data-trkey="' + expKey + '" title="翻譯此項對錯解析（懸停預覽 / 點擊鎖定）">' + (expOpen ? '<span class="tr-dot"></span>' : '') + '<span>文A</span></button>' : '')
+            + (hasExpZh ? '<button type="button" class="tr-btn sm ' + (expOpen ? 'locked' : '') + '" data-trkey="' + expKey + '" title="點擊展開或收合中文翻譯">' + (expOpen ? '<span class="tr-dot"></span>' : '') + '<span>文A</span></button>' : '')
             + '</div></div>'
             + (hasExpZh ? '<div class="sol-zh-drawer ' + (expOpen ? 'open' : '') + '" id="zh-' + expKey + '">' + fmtRich(n.zh) + '</div>' : '')
             + '</div>';
-          if (ok) okItems.push(block);
-          else badItems.push(block);
+          if (ok) {
+            if (!wrongFocusHTML) okItems.push(block);
+          } else {
+            if (wrongFocusHTML && !wasWrongPicked) otherBadItems.push(block);
+            else if (!wrongFocusHTML) badItems.push(block);
+          }
         });
-        bdHTML = '<div class="sol-section"><div class="sol-label"><span>2 · Option-by-Option Breakdown · 逐項對錯拆解</span><span style="font-size:0.68rem;font-weight:600;color:var(--muted);">選項與解析皆可獨立點 文A</span></div>'
-          + (okItems.length ? '<div class="bd-subhead ok">✓ Why Correct · 為什麼選這些答案</div>' + okItems.join("") : '')
-          + (badItems.length ? '<div class="bd-subhead no">✕ Why Incorrect · 為什麼其他選項不對</div>' + badItems.join("") : '')
-          + '</div>';
+        if (wrongFocusHTML) {
+          if (otherBadItems.length) {
+            bdHTML = '<div class="sol-section"><details class="bd-collapse-others"><summary>▸ 展開其餘 ' + otherBadItems.length + ' 個未選干擾項解析（點擊展開）</summary>'
+              + '<div style="margin-top:8px;">' + otherBadItems.join("") + '</div></details></div>';
+          }
+        } else {
+          bdHTML = '<div class="sol-section"><div class="sol-label"><span>2 · Option-by-Option Breakdown · 逐項對錯拆解</span><span style="font-size:0.68rem;font-weight:600;color:var(--muted);">選項與解析皆可獨立點 文A</span></div>'
+            + (okItems.length ? '<div class="bd-subhead ok">✓ Why Correct · 為什麼選這些答案</div>' + okItems.join("") : '')
+            + (badItems.length ? '<div class="bd-subhead no">✕ Why Incorrect · 為什麼其他選項不對</div>' + badItems.join("") : '')
+            + '</div>';
+        }
       }
 
       var hasBreakdown = Boolean(c.opt_notes && c.opt_notes.length);
@@ -2723,8 +2843,14 @@ window.__CCNA_START_APP__ = function () {
       var fcAnsBodyHTML = wordTapMode ? renderTappableWordsHTML(fcAnsEn) : fmtRich(fcAnsEn);
       var fcHasDeepCore = Boolean(c.enriched && c.core_en && c.core_en !== fcAnsEn);
       var myTypedRecall = (draftRecallByCard[c.id] || "").trim();
+      var normRecall = function (s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, ""); };
+      var recallLines = String(fcAnsEn || "").split(/\r?\n/).map(normRecall).filter(Boolean);
+      var recallNorm = normRecall(myTypedRecall);
+      var recallExact = Boolean(recallNorm && recallLines.indexOf(recallNorm) !== -1);
       var myRecallBoxHTML = (isFC && myTypedRecall)
-        ? '<div class="fc-my-recall-box"><div class="fc-my-recall-lbl">✏️ 你剛才默寫的答案（對照下方標準解答）</div><div>' + esc(myTypedRecall) + '</div></div>'
+        ? '<div class="fc-my-recall-box' + (recallExact ? ' is-exact' : ' is-diff') + '">'
+          + '<div class="fc-my-recall-lbl">' + (recallExact ? '✓ 默寫完全命中！' : '🔎 默寫對照：對照下方標準解答找出差異') + '</div>'
+          + '<div>' + esc(myTypedRecall) + '</div></div>'
         : '';
       var coreSectionHTML = isFC
         ? myRecallBoxHTML + '<div class="fc-answer-hero">'
@@ -2748,33 +2874,31 @@ window.__CCNA_START_APP__ = function () {
       var hasDraftNote = Object.prototype.hasOwnProperty.call(draftNoteByCard, c.id);
       var curNote = hasDraftNote ? draftNoteByCard[c.id] : savedNote;
       var noteDirty = hasDraftNote && draftNoteByCard[c.id].trim() !== savedNote.trim();
+      var noteInEdit = Boolean(noteEditModeByCard[c.id] || noteDirty || !curNote.trim());
       var noteHTML =
-        '<div class="sol-section"><div class="sol-label"><span>📝 我的個人記憶筆記（自動雲端同步）</span>'
-        + '<span style="font-size:0.68rem;color:' + (noteDirty ? 'var(--amber)' : 'var(--green)') + ';" id="noteSavedLbl">' + (noteDirty ? '● 尚未儲存' : (savedNote ? '✓ 已保存' : '')) + '</span></div>'
+        '<div class="sol-section"><div class="sol-label"><span>📝 我的專屬筆記 / AI 詳解（自動雲端同步）</span>'
+        + '<div class="note-head-tools">'
+        + '<span style="font-size:0.68rem;color:' + (noteDirty ? 'var(--amber)' : 'var(--green)') + ';" id="noteSavedLbl">' + (noteDirty ? '● 尚未儲存' : (savedNote ? '✓ 已保存' : '')) + '</span>'
+        + '<button type="button" class="btn-pill-sm ghost" id="pasteAiNoteBtn" style="padding:2px 8px;font-size:0.68rem;" title="直接貼上剪貼簿裡的 AI 詳解">📋 貼上 AI 解析</button>'
+        + (curNote.trim() ? '<button type="button" class="btn-pill-sm ghost" id="toggleNoteModeBtn" style="padding:2px 8px;font-size:0.68rem;">' + (noteInEdit ? '👁 預覽排版' : '✏️ 編輯') + '</button>' : '')
+        + '</div></div>'
         + '<div class="card-note-box">'
-        + '<textarea id="cardNoteInput" placeholder="寫下你自己的記憶口訣、易混淆點或助記方式…">' + esc(curNote) + '</textarea>'
-        + '<div style="display:flex;justify-content:flex-end;gap:6px;">'
-        + '<button type="button" class="btn-pill-sm ghost" id="saveCardNoteBtn">💾 儲存筆記</button>'
-        + '</div></div></div>';
-
-      var aiCtaHTML =
-        '<div class="ai-sol-cta">'
-        + '<div style="min-width:0;flex:1;">'
-        + '<div style="font-size:0.86rem;font-weight:800;color:var(--text);">😕 還想換個角度或進一步追問這題？</div>'
-        + '<div style="font-size:0.75rem;color:var(--muted);margin-top:2px;">一鍵打包題目、你的選擇與正解，直接複製文字（或附圖）貼到任何 AI 對話框發問（快捷鍵 <b>G</b>）</div>'
-        + '</div>'
-        + '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">'
-        + '<button type="button" class="ai-launch-btn" id="solAskAiBtn">📋 複製 AI 提問</button>'
-        + '</div>'
-        + '</div>';
+        + (!noteInEdit && curNote.trim()
+            ? '<div class="note-md-preview" id="noteMdPreview" title="點擊切換回編輯模式">' + fmtNoteMarkdown(curNote) + '</div>'
+              + '<div class="note-edit-foot"><span>支援 Markdown 排版顯示，點擊上方內容即可編輯（同步至 Gist）</span></div>'
+            : '<textarea id="cardNoteInput" placeholder="貼上 Gemini 最懂的解說，或寫下自己的口訣（支援 **粗體**、`指令`、- 條列）…">' + esc(curNote) + '</textarea>'
+              + '<div class="note-edit-foot"><span>支援 **粗體**、`指令`、- 條列、### 標題</span>'
+              + '<button type="button" class="btn-pill-sm ghost" id="saveCardNoteBtn">💾 儲存並預覽</button></div>')
+        + '</div></div>';
 
       rightColHTML =
         '<div class="col-right">'
         + '<div class="verdict-banner ' + vCls + '"><span>' + vTxt + '</span><span style="font-size:0.74rem;opacity:0.85;">' + esc(c.vote) + '</span></div>'
+        + wrongFocusHTML
         + spotlightHTML
         + ddAnswerBlock
         + coreSectionHTML
-        + bdHTML + trapHTML + cliHTML + noteHTML + aiCtaHTML
+        + bdHTML + trapHTML + cliHTML + noteHTML
         + '</div>';
     } else {
       rightColHTML =
@@ -2840,6 +2964,7 @@ window.__CCNA_START_APP__ = function () {
       + '</div>'
       + '<button type="button" class="wtap-toggle ' + (wordTapMode ? 'on' : '') + '" id="cardWordTapBtn" title="開啟後，點任何英文單字即可秒查中文、複製、看 CCNA 技巧並加入單字本 (快捷鍵 W)">🔤 查詞' + (wordTapMode ? '·ON' : '') + '</button>'
       + '<button type="button" class="star-btn ' + (isBookmarked(c.id) ? 'starred' : '') + '" id="cardStarBtn" title="收藏此重點題 (快捷鍵 B)">' + (isBookmarked(c.id) ? '★ 已藏' : '☆ 收藏') + '</button>'
+      + '<button type="button" class="zh-toggle explain-zh-btn ' + (db.explainZh && !showBi ? 'on' : '') + '" id="cardExplainZhBtn" title="題目保持英文模擬考場，翻面後詳解自動顯示中文">' + (db.explainZh ? '英題中解·ON' : '英題中解') + '</button>'
       + '<button type="button" class="zh-toggle ' + (showBi ? 'on' : '') + '" id="cardZhBtn">中文·' + (showBi ? 'ON' : 'OFF') + '</button>'
       + '</div></div>'
       + '<div class="study-split split-on' + (isFC ? ' is-fc-split' : '') + '">'
@@ -2897,6 +3022,18 @@ window.__CCNA_START_APP__ = function () {
     });
 
     document.getElementById("cardZhBtn").addEventListener("click", function () { showBi = !showBi; lockedItems = {}; renderStudy(); });
+    var exZhBtn = document.getElementById("cardExplainZhBtn");
+    if (exZhBtn) exZhBtn.addEventListener("click", function () {
+      db.explainZh = !db.explainZh;
+      Object.keys(lockedItems).forEach(function (k) {
+        if (isSolutionTrKey(k)) delete lockedItems[k];
+      });
+      var pEx = document.getElementById("prefExplainZh");
+      if (pEx) { pEx.classList.toggle("on", db.explainZh); pEx.setAttribute("aria-checked", db.explainZh ? "true" : "false"); }
+      saveDB();
+      renderStudy();
+      showToast(db.explainZh ? "📖 英題中解已開啟：題目維持英文，詳解自動顯示中文" : "已關閉英題中解（詳解隨頂部中/EN 切換）");
+    });
     var askBtn1 = document.getElementById("cardAskAiBtn");
     if (askBtn1) askBtn1.addEventListener("click", function () { triggerAskAi(c, selectedOrigOpts, currentOptionOrder); });
     var askCfg1 = document.getElementById("cardAskAiCfgBtn");
@@ -2931,10 +3068,50 @@ window.__CCNA_START_APP__ = function () {
       var val = (document.getElementById("cardNoteInput").value || "").trim();
       setCardNoteValue(c.id, val);
       delete draftNoteByCard[c.id];
+      noteEditModeByCard[c.id] = false;
       saveDB(); renderSidebar();
-      var lbl = document.getElementById("noteSavedLbl");
-      if (lbl) { lbl.style.color = "var(--green)"; lbl.textContent = val ? "✓ 已保存" : "已清除"; }
-      showToast(val ? "📝 個人筆記已保存" : "已清除筆記");
+      renderStudy();
+      showToast(val ? "📝 已儲存並切換為排版預覽（將自動同步雲端）" : "已清除筆記");
+    });
+    var tnBtn = document.getElementById("toggleNoteModeBtn");
+    if (tnBtn) tnBtn.addEventListener("click", function () {
+      noteEditModeByCard[c.id] = !noteInEdit;
+      renderStudy();
+      if (noteEditModeByCard[c.id]) {
+        var inpFocus = document.getElementById("cardNoteInput");
+        if (inpFocus) inpFocus.focus();
+      }
+    });
+    var mdPrevEl = document.getElementById("noteMdPreview");
+    if (mdPrevEl) mdPrevEl.addEventListener("click", function (ev) {
+      if (ev.target && ev.target.closest("a,code,pre")) return;
+      noteEditModeByCard[c.id] = true;
+      renderStudy();
+      var inpFocus = document.getElementById("cardNoteInput");
+      if (inpFocus) inpFocus.focus();
+    });
+    var paBtn = document.getElementById("pasteAiNoteBtn");
+    if (paBtn) paBtn.addEventListener("click", function () {
+      if (!navigator.clipboard || typeof navigator.clipboard.readText !== "function") {
+        noteEditModeByCard[c.id] = true;
+        renderStudy();
+        showToast("請手動在筆記框按 Ctrl+V 貼上 AI 解析");
+        return;
+      }
+      navigator.clipboard.readText().then(function (txt) {
+        var cleaned = String(txt || "").trim();
+        if (!cleaned) { showToast("剪貼簿目前是空的，請先複製 AI 的回覆"); return; }
+        var existing = (Object.prototype.hasOwnProperty.call(draftNoteByCard, c.id) ? draftNoteByCard[c.id] : getCardNote(c.id)).trim();
+        draftNoteByCard[c.id] = existing ? (existing + "\n\n---\n" + cleaned) : cleaned;
+        noteEditModeByCard[c.id] = true;
+        saveSessionState();
+        renderStudy();
+        showToast("📋 已貼上 AI 解析！確認無誤後點「儲存並預覽」");
+      }).catch(function () {
+        noteEditModeByCard[c.id] = true;
+        renderStudy();
+        showToast("瀏覽器未授權讀取剪貼簿，請直接在筆記框按 Ctrl+V 貼上");
+      });
     });
     var exImg = document.getElementById("cardExhibitImg");
     if (exImg) exImg.addEventListener("click", function () { document.getElementById("lightboxImg").src = this.src; document.getElementById("lightbox").classList.add("open"); updateBodyModalLock(); });
@@ -8129,7 +8306,8 @@ window.__CCNA_START_APP__ = function () {
       if (Object.prototype.hasOwnProperty.call(peekState.lockedItems, key)) {
         return Boolean(peekState.lockedItems[key]);
       }
-      return Boolean(peekState.showZh);
+      if (peekState.showZh) return true;
+      return Boolean(db.explainZh && isSolutionTrKey(key));
     }
 
     function renderRpTrBtn(key, extraCls, titleTxt) {
@@ -8468,9 +8646,12 @@ window.__CCNA_START_APP__ = function () {
           var vMsg = !peekState.selOrig.length
             ? ("正確答案：" + rightLetters + (peekState.examReview ? "（你在模擬考中未作答此題）" : ""))
             : (selSorted === ansSorted ? ("✓ 答對了！正確答案：" + rightLetters) : ("✕ 你選了 " + pickedLetters + " · 正確答案：" + rightLetters));
+          var rpIsWrong = Boolean(peekState.selOrig.length && selSorted !== ansSorted);
+          var rpWrongFocus = rpIsWrong ? buildWrongFocusHTML(target, peekState.selOrig, peekState.optOrder, { isPeek: true, openFn: isRpTrOpen }) : "";
           ansBlock = '<div class="verdict-banner ' + vCls + '" style="margin-bottom:0;"><span>' + vMsg + '</span>'
             + '<div class="verdict-right-tools">' + rpRetryBtnHTML + '</div></div>'
-            + renderPeekSpotlight(target, peekState.optOrder);
+            + rpWrongFocus
+            + (!rpWrongFocus ? renderPeekSpotlight(target, peekState.optOrder) : '');
         } else {
           var fcEn = target.ans_en || target.core_en || "";
           var fcOpen = isRpTrOpen("fcans");
@@ -10173,6 +10354,26 @@ window.__CCNA_START_APP__ = function () {
         if (desc && desc.textContent.indexOf("滑過") !== -1) {
           desc.innerHTML = desc.innerHTML.replace(/滑過/g, "點擊");
         }
+        if (!document.getElementById("prefExplainZh") && biRow.parentNode) {
+          var ezRow = document.createElement("div");
+          ezRow.className = "pop-row";
+          ezRow.innerHTML =
+            '<div>'
+            + '<div class="pop-row-t">📖 英題中解模式</div>'
+            + '<div class="pop-row-d">題目保持英文模擬正式考場，翻面後核心解析、陷阱與選項說明自動展開中文</div>'
+            + '</div>'
+            + '<button type="button" class="apple-switch ' + (db.explainZh ? "on" : "") + '" id="prefExplainZh" role="switch" aria-label="英題中解模式" aria-checked="' + (db.explainZh ? "true" : "false") + '"></button>';
+          biRow.parentNode.insertBefore(ezRow, biRow.nextSibling);
+          document.getElementById("prefExplainZh").addEventListener("click", function () {
+            db.explainZh = !db.explainZh;
+            this.classList.toggle("on", db.explainZh);
+            this.setAttribute("aria-checked", db.explainZh ? "true" : "false");
+            Object.keys(lockedItems).forEach(function (k) { if (isSolutionTrKey(k)) delete lockedItems[k]; });
+            saveDB();
+            if (activeTab === "study") renderStudy();
+            showToast(db.explainZh ? "📖 英題中解已開啟" : "已關閉英題中解");
+          });
+        }
         if (!document.getElementById("prefAutoReveal") && biRow.parentNode) {
           var arRow = document.createElement("div");
           arRow.className = "pop-row";
@@ -10241,6 +10442,7 @@ window.__CCNA_START_APP__ = function () {
       moveEl(rowOf("prefFontSizeSeg"), paneLook);
       moveEl(rowOf("prefQaTogether"), paneLook);
       moveEl(rowOf("prefAutoBi"), paneLook);
+      moveEl(rowOf("prefExplainZh"), paneLook);
       moveEl(rowOf("prefAutoReveal"), paneLook);
 
       // Pane 2: 佇列與 AI
@@ -23665,6 +23867,13 @@ window.__CCNA_START_APP__ = function () {
         if (!card) return;
         if (angleId) activeAiAngle = angleId;
         openAskAiModal(card, selOrig || [], optOrder || null);
+      },
+      getAllCards: function () { return getAllCards(); },
+      openPeekCards: function (cards, startIdx, subTitle) {
+        if (!cards || !cards.length) return;
+        if (typeof window.__ccnaOpenPeekSingle === "function") {
+          window.__ccnaOpenPeekSingle(cards, subTitle || "🔗 同微觀念串聯對照", startIdx || 0);
+        }
       }
     };
   })();
