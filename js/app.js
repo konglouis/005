@@ -2760,12 +2760,11 @@ window.__CCNA_START_APP__ = function () {
       var aiCtaHTML =
         '<div class="ai-sol-cta">'
         + '<div style="min-width:0;flex:1;">'
-        + '<div style="font-size:0.86rem;font-weight:800;color:var(--text);">😕 看了翻譯與詳解還是不理解這題？</div>'
-        + '<div style="font-size:0.75rem;color:var(--muted);margin-top:2px;">一鍵自動打包題目、你的選擇與正解，直接開啟你的專屬 Gemini 對話展開討論（快捷鍵 <b>G</b>）</div>'
+        + '<div style="font-size:0.86rem;font-weight:800;color:var(--text);">😕 還想換個角度或進一步追問這題？</div>'
+        + '<div style="font-size:0.75rem;color:var(--muted);margin-top:2px;">一鍵打包題目、你的選擇與正解，直接複製文字（或附圖）貼到任何 AI 對話框發問（快捷鍵 <b>G</b>）</div>'
         + '</div>'
         + '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">'
-        + '<button type="button" class="ai-launch-btn" id="solAskAiBtn">✨ 問 Gemini AI</button>'
-        + '<button type="button" class="btn-secondary" id="solAskAiCfgBtn" style="padding:8px 12px;font-size:0.78rem;" title="修改專屬 Gemini 對話網址與提問角度 (Shift+G)">⚙ 設定</button>'
+        + '<button type="button" class="ai-launch-btn" id="solAskAiBtn">📋 複製 AI 提問</button>'
         + '</div>'
         + '</div>';
 
@@ -2837,8 +2836,7 @@ window.__CCNA_START_APP__ = function () {
       + '</div>'
       + '<div class="card-tools-row">'
       + '<div class="ai-pill-group">'
-      + '<button type="button" class="ai-ask-btn" id="cardAskAiBtn" title="一鍵把本題完整帶入你的 Gemini 對話深挖觀念 (快捷鍵 G)">✨ 問 AI</button>'
-      + '<button type="button" class="ai-cfg-mini" id="cardAskAiCfgBtn" title="調整 Gemini 對話網址、提問角度或關閉極速直達 (Shift+G)">⚙</button>'
+      + '<button type="button" class="ai-ask-btn" id="cardAskAiBtn" title="一鍵整理並複製本題提問稿（可貼到任何 AI）(快捷鍵 G)">📋 複製問 AI</button>'
       + '</div>'
       + '<button type="button" class="wtap-toggle ' + (wordTapMode ? 'on' : '') + '" id="cardWordTapBtn" title="開啟後，點任何英文單字即可秒查中文、複製、看 CCNA 技巧並加入單字本 (快捷鍵 W)">🔤 查詞' + (wordTapMode ? '·ON' : '') + '</button>'
       + '<button type="button" class="star-btn ' + (isBookmarked(c.id) ? 'starred' : '') + '" id="cardStarBtn" title="收藏此重點題 (快捷鍵 B)">' + (isBookmarked(c.id) ? '★ 已藏' : '☆ 收藏') + '</button>'
@@ -6721,12 +6719,13 @@ window.__CCNA_START_APP__ = function () {
      v31 ASK AI (GEMINI DIRECT CONVERSATION) ENGINE
      ============================================================ */
   var AI_ANGLE_PRESETS = [
+    { id: "VISUAL", label: "🎨 圖解與生活比喻", intro: "我看了這題 CCNA 200-301 還是有點抽象。請用「1) 清晰 ASCII 流程／拓樸圖解 ＋ 2) 貼近日常的生活化比喻 ＋ 3) 一步步拆解為什麼正解對、其他選項錯在哪」的方式教我，讓我一眼真正看懂觀念：" },
     { id: "SIMPLE", label: "🧠 白話新手拆解", intro: "我看了這題 CCNA 200-301 的翻譯與解析還是不太懂。請用「白話比喻＋從底層原理一步步拆解」的方式教我，讓我真正懂為什麼正解是它、其他選項錯在哪裡，並給我一個考場秒殺判斷法：" },
     { id: "MISTAKE", label: "🔍 幫我抓出選錯盲點", intro: "我在這題 CCNA 200-301 卡關了（尤其容易選錯干擾項）。請直接針對「我的選擇 vs. 正確答案」幫我找出觀念盲點與最容易混淆的陷阱：" },
     { id: "CLI", label: "💻 實務 CLI 與排錯", intro: "請結合 Cisco IOS 真實設備實務、CLI 設定與 show 驗證指令的輸出邏輯，幫我徹底搞懂這題 CCNA 200-301 考題：" },
     { id: "COMPARE", label: "🧩 考點對比與記憶口訣", intro: "請幫我把這題 CCNA 200-301 涉及的網路協定／觀念整理成「清晰對照表＋一句考場記憶口訣」，讓我下次看到同類題能 5 秒內答對：" }
   ];
-  var activeAiAngle = "SIMPLE";
+  var activeAiAngle = "VISUAL";
   var activeAiCard = null;
   var activeAiSelOrig = [];
   var activeAiOptOrder = null;
@@ -6893,11 +6892,6 @@ window.__CCNA_START_APP__ = function () {
 
   function triggerAskAi(c, selOrig, optOrder) {
     if (!c) return;
-    if (db.aiQuickJump) {
-      var pt = buildAiQuestionPrompt(c, activeAiAngle || "SIMPLE", "", selOrig || [], optOrder || null);
-      launchAiWithPrompt(pt, db.aiChatUrl);
-      return;
-    }
     openAskAiModal(c, selOrig || [], optOrder || null);
   }
 
@@ -7078,10 +7072,8 @@ window.__CCNA_START_APP__ = function () {
 
     var body = document.getElementById("askAiModalBody");
     var titleEl = document.getElementById("aiModalTitle");
-    if (titleEl) titleEl.textContent = "✨ 問 Gemini AI · " + (c.badge || "") + "（快捷鍵 G）";
+    if (titleEl) titleEl.textContent = "📋 複製 AI 提問稿 · " + (c.badge || "") + "（快捷鍵 G）";
 
-    var curUrl = sanitizeAiUrl(db.aiChatUrl);
-    var isCustomThread = /gemini\.google\.com\/app\/[a-zA-Z0-9_-]{6,}/.test(curUrl) || /chatgpt\.com\/c\//.test(curUrl) || /claude\.ai\/chat\//.test(curUrl);
     var initPrompt = buildAiQuestionPrompt(c, activeAiAngle, "", activeAiSelOrig, activeAiOptOrder);
 
     var qImgSrc = c.exhibit || "";
@@ -7099,7 +7091,7 @@ window.__CCNA_START_APP__ = function () {
           + '<div class="ai-media-box-head"><span>🖼️ 原題附圖（Question）</span><span style="font-size:0.68rem;color:var(--accent);">🔍 點圖放大</span></div>'
           + '<div class="ai-media-thumb-wrap"><img src="' + qImgSrc + '" alt="Question Picture" class="ai-media-thumb" id="aiModalQImg" /></div>'
           + '<div class="ai-media-btns">'
-          + '<button type="button" class="wg-btn-sm primary" id="aiCopyQImgBtn">📋 複製題圖</button>'
+          + '<button type="button" class="wg-btn-sm primary" id="aiCopyQImgBtn">📋 只複製原題圖</button>'
           + '<button type="button" class="wg-btn-sm" id="aiDlQImgBtn">⬇ 下載 PNG</button>'
           + '</div></div>'
         : '';
@@ -7108,13 +7100,13 @@ window.__CCNA_START_APP__ = function () {
           + '<div class="ai-media-box-head"><span>✅ 拖拉答案圖（Answer）</span><span style="font-size:0.68rem;color:var(--green);">🔍 點圖放大</span></div>'
           + '<div class="ai-media-thumb-wrap"><img src="' + aImgPreviewSrc + '" alt="Solved Answer Diagram" class="ai-media-thumb" id="aiModalAImg" /></div>'
           + '<div class="ai-media-btns">'
-          + '<button type="button" class="wg-btn-sm resolve" id="aiCopyAImgBtn">📋 複製答案圖</button>'
+          + '<button type="button" class="wg-btn-sm resolve" id="aiCopyAImgBtn">📋 只複製答案圖</button>'
           + '<button type="button" class="wg-btn-sm" id="aiDlAImgBtn">⬇ 下載 PNG</button>'
           + '</div></div>'
         : '';
       var comboBarHTML = (hasQImg && hasAImg)
         ? '<div class="ai-media-combo-bar">'
-          + '<button type="button" class="btn-pill-sm" id="aiCopyComboImgBtn">🖼️ 一鍵複製「題目＋答案」合併圖（貼給 Gemini）</button>'
+          + '<button type="button" class="btn-pill-sm" id="aiCopyComboImgBtn">🖼️ 複製「原題＋答案」合併圖</button>'
           + '<button type="button" class="btn-secondary" id="aiDlComboImgBtn">⬇ 下載合併圖</button>'
           + (showMobileShare ? '<button type="button" class="btn-secondary" id="aiShareComboImgBtn">📤 分享到 App</button>' : '')
           + '</div>'
@@ -7122,34 +7114,27 @@ window.__CCNA_START_APP__ = function () {
           ? '<div class="ai-media-combo-bar"><button type="button" class="btn-secondary" id="aiShareSingleImgBtn" style="width:100%;">📤 直接分享本題附圖到手機 App</button></div>'
           : '');
       mediaSectionHTML =
-        '<div class="field-lbl">3 · 本題圖片（' + (hasQImg && hasAImg ? '原題附圖 ＋ 拖拉答案圖，支援複製直接貼進 Gemini' : '原題附圖，支援複製直接貼進 Gemini') + '）</div>'
+        '<div class="field-lbl">3 · 本題圖片（選用：純圖片複製或下載，可貼到任何 AI）</div>'
         + '<div class="ai-media-card">'
         + '<div class="ai-media-grid ' + (hasQImg && hasAImg ? 'two-col' : '') + '">'
         + qBoxHTML + aBoxHTML
         + '</div>'
         + comboBarHTML
-        + '<div class="ai-media-tip">💡 <b>用法：</b>在電腦按「複製圖片」後，進 Gemini 按 <b>Ctrl+V</b>（Mac 為 <b>⌘+V</b>）即可把圖片貼給 AI；手機版可點「下載 PNG」或「分享」直接傳入 Gemini App。</div>'
+        + '<div class="ai-media-tip">💡 <b>想連圖一起問 AI 時：</b>先點「🖼️ 複製題目圖片」進任意 AI 貼上圖片，再點「📋 複製提問文字」貼上文字即可。</div>'
         + '</div>';
     }
 
+    var actionsHTML = hasAnyImg
+      ? '<div class="ai-modal-actions dd-two-step">'
+        + '<button type="button" class="ai-launch-btn dd-step-btn" id="aiCopyOnlyBtn">📋 複製提問文字</button>'
+        + '<button type="button" class="btn-secondary dd-step-btn" id="aiCopyImgMainBtn">🖼️ 複製題目圖片</button>'
+        + '</div>'
+      : '<div class="ai-modal-actions">'
+        + '<button type="button" class="ai-launch-btn" id="aiCopyOnlyBtn" style="width:100%;">📋 一鍵複製完整提問文字</button>'
+        + '</div>';
+
     body.innerHTML =
-      '<div class="ai-url-card">'
-      + '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">'
-      + '<label class="field-lbl" for="aiChatUrlInput" style="margin-bottom:0;">🔗 我的專屬 AI 對話網址（可貼上你正在用的特定 Gemini 對話連結，支援雲端同步）</label>'
-      + '<span class="vm-trans-status ' + (isCustomThread ? 'ok' : 'warn') + '" id="aiUrlBadge">' + (isCustomThread ? '✓ 已綁定專屬對話' : '目前為預設首頁') + '</span>'
-      + '</div>'
-      + '<div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;">'
-      + '<input type="text" id="aiChatUrlInput" value="' + esc(curUrl) + '" placeholder="貼上 https://gemini.google.com/app/你的對話ID" style="flex:1;min-width:210px;margin-bottom:0;background:var(--bg-surface);" />'
-      + '<button type="button" class="btn-secondary" id="aiSaveUrlBtn" style="padding:8px 13px;">💾 儲存網址</button>'
-      + '</div>'
-      + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">'
-      + '<button type="button" class="wg-btn-sm" data-ai-preset-url="https://gemini.google.com/app">Gemini 首頁</button>'
-      + '<button type="button" class="wg-btn-sm" data-ai-preset-url="https://chatgpt.com/">ChatGPT</button>'
-      + '<button type="button" class="wg-btn-sm" data-ai-preset-url="https://claude.ai/new">Claude</button>'
-      + '<span style="font-size:0.71rem;color:var(--muted);align-self:center;">💡 在 Gemini 瀏覽器網址列複製目前對話連結貼到上方即可固定在同一個對話發問！</span>'
-      + '</div>'
-      + '</div>'
-      + '<div class="field-lbl">1 · 選擇你想讓 AI 怎麼講解這題</div>'
+      '<div class="field-lbl">1 · 選擇你想讓 AI 怎麼講解這題</div>'
       + '<div class="ai-preset-row" id="aiAngleRow">'
       + AI_ANGLE_PRESETS.map(function (p) {
           return '<button type="button" class="ai-angle-chip ' + (p.id === activeAiAngle ? 'active' : '') + '" data-ai-angle="' + p.id + '">' + p.label + '</button>';
@@ -7158,20 +7143,9 @@ window.__CCNA_START_APP__ = function () {
       + '<label class="field-lbl" for="aiCustomQInp">2 · 補充你卡住的地方（選填，即時加入下方提問稿）</label>'
       + '<input type="text" id="aiCustomQInp" placeholder="例如：為什麼不能選 A？/ 這裡的 /28 子網怎麼算的？" />'
       + mediaSectionHTML
-      + '<label class="field-lbl" for="aiPromptArea">' + (hasAnyImg ? '4' : '3') + ' · 自動生成的完整發問內容（可自由微調）</label>'
+      + '<label class="field-lbl" for="aiPromptArea">' + (hasAnyImg ? '4' : '3') + ' · 自動生成的完整提問文字（可自由微調）</label>'
       + '<textarea id="aiPromptArea" class="ai-prompt-pre">' + esc(initPrompt) + '</textarea>'
-      + '<div class="ai-modal-actions">'
-      + '<button type="button" class="ai-launch-btn" id="aiCopyAndOpenBtn">' + (isMobileDevice() && db.aiOpenApp !== false ? '📱 複製問題並直連 Gemini App' : '🚀 複製問題並開啟我的 Gemini 對話') + '</button>'
-      + '<button type="button" class="btn-secondary" id="aiCopyOnlyBtn">📋 只複製問題（自行切換貼上）</button>'
-      + '</div>'
-      + '<div style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--border);font-size:0.76rem;color:var(--muted);">'
-      + '<span>📱 手機版優先喚起 <b>Gemini App</b>（已自動複製提問，開啟後點貼上即可）</span>'
-      + '<button type="button" class="apple-switch ' + (db.aiOpenApp !== false ? 'on' : '') + '" id="aiModalAppSw"></button>'
-      + '</div>'
-      + '<div style="margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--border);font-size:0.76rem;color:var(--muted);">'
-      + '<span>⚡ 極速直達模式：按 <b>G</b> 直接複製並跳轉（隨時可點旁邊 <b>⚙</b> 或按 <b>Shift+G</b> 回來改設定）</span>'
-      + '<button type="button" class="apple-switch ' + (db.aiQuickJump ? 'on' : '') + '" id="aiModalQuickSw"></button>'
-      + '</div>';
+      + actionsHTML;
 
     document.getElementById("askAiModal").classList.add("open");
     updateBodyModalLock();
@@ -7189,9 +7163,32 @@ window.__CCNA_START_APP__ = function () {
       document.getElementById("lightbox").classList.add("open");
       updateBodyModalLock();
     });
+
+    function copyPureImg(blobProm, fname, okMsg) {
+      if (navigator.clipboard && navigator.clipboard.write && typeof ClipboardItem === "function") {
+        try {
+          var item = new ClipboardItem({ "image/png": blobProm });
+          return navigator.clipboard.write([item]).then(function () {
+            if (okMsg) showToast(okMsg);
+            return true;
+          }).catch(function () {
+            return copyPngBlobWithFallback(blobProm, fname, okMsg);
+          });
+        } catch (e) {}
+      }
+      return copyPngBlobWithFallback(blobProm, fname, okMsg);
+    }
+
+    var warmQProm = hasQImg ? imageSrcToPngBlob(qImgSrc, false) : null;
+    var warmAProm = hasAImg ? imageSrcToPngBlob(aImgExportSrc, true) : null;
+    var warmBestProm = (hasQImg && hasAImg) ? buildCombinedQAPngBlob(qImgSrc, aImgExportSrc, c.badge) : (warmQProm || warmAProm);
+    if (warmQProm) warmQProm.catch(function () {});
+    if (warmAProm) warmAProm.catch(function () {});
+    if (warmBestProm) warmBestProm.catch(function () {});
+
     var copyQBtn = document.getElementById("aiCopyQImgBtn");
     if (copyQBtn) copyQBtn.addEventListener("click", function () {
-      copyPngBlobWithFallback(imageSrcToPngBlob(qImgSrc, false), safeBadge + "_question.png", "🖼️ 已複製「原題附圖」！到 Gemini 直接貼上即可");
+      copyPureImg(warmQProm || imageSrcToPngBlob(qImgSrc, false), safeBadge + "_question.png", "🖼️ 已複製原題附圖（純圖片），直接貼到 AI 即可！");
     });
     var dlQBtn = document.getElementById("aiDlQImgBtn");
     if (dlQBtn) dlQBtn.addEventListener("click", function () {
@@ -7202,7 +7199,7 @@ window.__CCNA_START_APP__ = function () {
     });
     var copyABtn = document.getElementById("aiCopyAImgBtn");
     if (copyABtn) copyABtn.addEventListener("click", function () {
-      copyPngBlobWithFallback(imageSrcToPngBlob(aImgExportSrc, true), safeBadge + "_answer.png", "✅ 已複製「拖拉答案圖解」！到 Gemini 直接貼上即可");
+      copyPureImg(warmAProm || imageSrcToPngBlob(aImgExportSrc, true), safeBadge + "_answer.png", "✅ 已複製拖拉答案圖解（純圖片），直接貼到 AI 即可！");
     });
     var dlABtn = document.getElementById("aiDlAImgBtn");
     if (dlABtn) dlABtn.addEventListener("click", function () {
@@ -7213,7 +7210,7 @@ window.__CCNA_START_APP__ = function () {
     });
     var copyComboBtn = document.getElementById("aiCopyComboImgBtn");
     if (copyComboBtn) copyComboBtn.addEventListener("click", function () {
-      copyPngBlobWithFallback(buildCombinedQAPngBlob(qImgSrc, aImgExportSrc, c.badge), safeBadge + "_question_and_answer.png", "🖼️ 已複製「題目＋答案合併圖」！到 Gemini 直接貼上即可");
+      copyPureImg(warmBestProm || buildCombinedQAPngBlob(qImgSrc, aImgExportSrc, c.badge), safeBadge + "_qa.png", "🖼️ 已複製「題目＋答案合併圖」（純圖片）！");
     });
     var dlComboBtn = document.getElementById("aiDlComboImgBtn");
     if (dlComboBtn) dlComboBtn.addEventListener("click", function () {
@@ -7248,59 +7245,23 @@ window.__CCNA_START_APP__ = function () {
     });
     document.getElementById("aiCustomQInp").addEventListener("input", refreshPromptBox);
 
-    function saveUrlFromInput(quiet) {
-      var uInp = document.getElementById("aiChatUrlInput");
-      var u = sanitizeAiUrl(uInp ? uInp.value : "");
-      db.aiChatUrl = u;
-      db.coachUpdatedAt = Date.now();
-      saveDB();
-      if (uInp) uInp.value = u;
-      var bd = document.getElementById("aiUrlBadge");
-      var isThr = /gemini\.google\.com\/app\/[a-zA-Z0-9_-]{6,}/.test(u) || /chatgpt\.com\/c\//.test(u) || /claude\.ai\/chat\//.test(u);
-      if (bd) {
-        bd.className = "vm-trans-status " + (isThr ? "ok" : "warn");
-        bd.textContent = isThr ? "✓ 已綁定專屬對話" : "已儲存自訂網址";
-      }
-      if (!quiet) showToast("💾 已儲存專屬 AI 對話網址（跨裝置自動同步）");
-      return u;
-    }
-
-    document.getElementById("aiSaveUrlBtn").addEventListener("click", function () { saveUrlFromInput(false); });
-    body.querySelectorAll("[data-ai-preset-url]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        document.getElementById("aiChatUrlInput").value = this.getAttribute("data-ai-preset-url");
-        saveUrlFromInput(false);
+    var copyTextBtn = document.getElementById("aiCopyOnlyBtn");
+    if (copyTextBtn) {
+      copyTextBtn.addEventListener("click", function () {
+        var txt = document.getElementById("aiPromptArea").value;
+        syncCopyTextNow(txt);
+        copyTextBtn.textContent = "✓ 已複製提問文字（可貼到任何 AI）";
+        showToast("📋 已複製完整提問文字！直接貼到 Gemini / ChatGPT / Claude 即可發問");
       });
-    });
-    document.getElementById("aiCopyAndOpenBtn").addEventListener("click", function () {
-      var u = saveUrlFromInput(true);
-      var txt = document.getElementById("aiPromptArea").value;
-      document.getElementById("askAiModal").classList.remove("open");
-      updateBodyModalLock();
-      launchAiWithPrompt(txt, u);
-    });
-    document.getElementById("aiCopyOnlyBtn").addEventListener("click", function () {
-      var txt = document.getElementById("aiPromptArea").value;
-      copyTextToClipboard(txt, "📋 已複製完整提問！現在可直接切換到手機 Gemini App 貼上");
-    });
-    document.getElementById("aiModalAppSw").addEventListener("click", function () {
-      db.aiOpenApp = !(db.aiOpenApp !== false);
-      db.coachUpdatedAt = Date.now();
-      saveDB();
-      syncPrefsUI();
-      this.classList.toggle("on", db.aiOpenApp !== false);
-      var launchB = document.getElementById("aiCopyAndOpenBtn");
-      if (launchB && isMobileDevice()) launchB.textContent = db.aiOpenApp !== false ? "📱 複製問題並直連 Gemini App" : "🚀 複製問題並開啟我的 Gemini 對話";
-      showToast(db.aiOpenApp !== false ? "📱 手機版將優先直連喚起 Gemini App" : "🌐 手機版改用網頁開啟 Gemini");
-    });
-    document.getElementById("aiModalQuickSw").addEventListener("click", function () {
-      db.aiQuickJump = !db.aiQuickJump;
-      db.coachUpdatedAt = Date.now();
-      saveDB();
-      syncPrefsUI();
-      this.classList.toggle("on", Boolean(db.aiQuickJump));
-      showToast(db.aiQuickJump ? "⚡ 下次按 G 將直接複製並跳轉 Gemini！" : "已切回：按 G 先開啟提問角度選單");
-    });
+    }
+    var copyImgMainBtn = document.getElementById("aiCopyImgMainBtn");
+    if (copyImgMainBtn) {
+      copyImgMainBtn.addEventListener("click", function () {
+        var prom = warmBestProm || (hasQImg && hasAImg ? buildCombinedQAPngBlob(qImgSrc, aImgExportSrc, c.badge) : (hasQImg ? imageSrcToPngBlob(qImgSrc, false) : imageSrcToPngBlob(aImgExportSrc, true)));
+        copyPureImg(prom, safeBadge + "_diagram.png", "🖼️ 已複製題目圖片（純圖片）！貼上圖片後再複製文字提問");
+        copyImgMainBtn.textContent = "✓ 圖片已複製（可重按）";
+      });
+    }
   }
 
   document.getElementById("closeAskAiModalBtn").addEventListener("click", function () {
@@ -7373,9 +7334,7 @@ window.__CCNA_START_APP__ = function () {
     var imgCnt = allC.filter(function (c) { return Boolean(c.exhibit); }).length;
     checks.push({ ok: clozeCnt > 0, title: "✏️ 填空與圖示記憶卡", msg: "填空題 ([...]) " + clozeCnt + " 張 · 含原版圖示 " + imgCnt + " 張（皆支援點字查詞與主動回憶）" });
 
-    var aiUrlNow = sanitizeAiUrl(db.aiChatUrl);
-    var aiBound = /gemini\.google\.com\/app\/[a-zA-Z0-9_-]{6,}/.test(aiUrlNow) || /chatgpt\.com\/c\//.test(aiUrlNow);
-    checks.push({ ok: true, warn: !aiBound, title: "✨ 一鍵問 Gemini AI (G)", msg: aiBound ? ("已綁定專屬對話連結" + (db.aiQuickJump ? " · 極速直達 ON" : "")) : "已就緒（預設 Gemini 首頁，按 G 可貼入專屬對話網址）" });
+    checks.push({ ok: true, title: "📋 複製 AI 提問稿 (G)", msg: "已就緒（按 G 複製圖解／白話提問文字與附圖，支援任何 AI）" });
 
     var gistMsg = gistCfg.token ? ("已設定 Token" + (gistCfg.gistId ? (" · Gist " + gistCfg.gistId.slice(0, 6) + "…") : " · 尚未同步")) : "尚未連線（本機離線模式正常運作）";
     checks.push({ ok: true, warn: !gistCfg.token, title: "☁️ GitHub 跨裝置同步", msg: gistMsg });
@@ -7457,322 +7416,6 @@ window.__CCNA_START_APP__ = function () {
       });
     }
   });
-  /* =====================================================================
-     ASK AI UPGRADE (BUG-FREE): Clean Pure-Image / Pure-Text + 2-Step Guided Flow
-     Why: Gemini & ChatGPT web apps intercept Ctrl+V when an image is in the
-     clipboard and discard plain text. Keeping image copy 100% pure PNG and
-     text copy 100% pure text—paired with a 1-click Step 1 -> Step 2 bar—
-     guarantees BOTH picture and text paste cleanly with ZERO bugs!
-     ===================================================================== */
-  (function () {
-    function openExternalAiUrl(rawUrl, prefillForChatGpt) {
-      var url = sanitizeAiUrl(rawUrl || db.aiChatUrl);
-      // ChatGPT natively supports ?q= URL prefill, so we can prefill text while clipboard holds the image!
-      if (prefillForChatGpt && /^https?:\/\/chatgpt\.com\/?$/i.test(url)) {
-        var enc = encodeURIComponent(String(prefillForChatGpt).slice(0, 3500));
-        url = "https://chatgpt.com/?q=" + enc;
-      }
-      var ua = navigator.userAgent || "";
-      var isAndroid = /Android/i.test(ua);
-      var isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-      var isGeminiUrl = /^https?:\/\/gemini\.google\.com/i.test(url);
-      var useApp = (db.aiOpenApp !== false);
-
-      if (useApp && isAndroid && isGeminiUrl) {
-        window.location.href = buildAndroidGeminiIntent(url);
-        return;
-      }
-      if (useApp && isIOS && isGeminiUrl) {
-        var a = document.createElement("a");
-        a.href = url; a.rel = "noopener";
-        document.body.appendChild(a); a.click(); document.body.removeChild(a);
-        return;
-      }
-      try {
-        var w = window.open(url, "_blank");
-        if (w) {
-          try { w.opener = null; } catch (e2) {}
-        } else {
-          var a2 = document.createElement("a");
-          a2.href = url; a2.target = "_blank"; a2.rel = "noopener noreferrer";
-          document.body.appendChild(a2); a2.click(); document.body.removeChild(a2);
-        }
-      } catch (e) {}
-    }
-
-    launchAiWithPrompt = function (promptText, targetUrl, forceApp) {
-      var url = sanitizeAiUrl(targetUrl || db.aiChatUrl);
-      syncCopyTextNow(promptText);
-      var ua = navigator.userAgent || "";
-      var isAndroid = /Android/i.test(ua);
-      var isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-      var isGeminiUrl = /^https?:\/\/gemini\.google\.com/i.test(url);
-      var useApp = (typeof forceApp === "boolean") ? forceApp : (db.aiOpenApp !== false);
-      if (useApp && (isAndroid || isIOS) && isGeminiUrl) {
-        showToast("📱 已複製完整題目！正在喚起 Gemini App（進去貼上即可發問）");
-      } else {
-        showToast("✨ 已複製完整題目！正在開啟你的 AI 對話（直接貼上即可送出）");
-      }
-      var prevApp = db.aiOpenApp;
-      if (typeof forceApp === "boolean") db.aiOpenApp = forceApp;
-      try {
-        openExternalAiUrl(url, promptText);
-      } finally {
-        db.aiOpenApp = prevApp;
-      }
-    };
-
-    function copyPurePngOnly(pngBlobPromise, filename, okMsg) {
-      if (navigator.clipboard && navigator.clipboard.write && typeof ClipboardItem === "function") {
-        try {
-          var item = new ClipboardItem({ "image/png": pngBlobPromise });
-          return navigator.clipboard.write([item]).then(function () {
-            if (okMsg) showToast(okMsg);
-            return true;
-          }).catch(function () {
-            return pngBlobPromise.then(function (blob) {
-              if (isMobileDevice() && canShareImageFiles()) {
-                var file = new File([blob], filename || "ccna_dd.png", { type: "image/png" });
-                navigator.share({ title: "CCNA Drag & Drop", files: [file] }).catch(function () {});
-              } else {
-                triggerBlobDownload(blob, filename || "ccna_dd.png");
-                showToast("瀏覽器限制圖片剪貼簿，已自動下載 PNG（可直接拖入對話框）");
-              }
-              return false;
-            });
-          });
-        } catch (e) {}
-      }
-      return pngBlobPromise.then(function (blob) {
-        triggerBlobDownload(blob, filename || "ccna_dd.png");
-        showToast("已下載 PNG 圖片（可直接上傳或拖入 AI 對話框）");
-        return false;
-      }).catch(function () { return false; });
-    }
-
-    function replaceBtnWithHandler(id, newLabel, handler) {
-      var oldEl = document.getElementById(id);
-      if (!oldEl || !oldEl.parentNode) return null;
-      var clone = oldEl.cloneNode(true);
-      if (newLabel) clone.textContent = newLabel;
-      oldEl.parentNode.replaceChild(clone, oldEl);
-      clone.addEventListener("click", handler);
-      return clone;
-    }
-
-    var origOpenAskAiModal = openAskAiModal;
-    openAskAiModal = function (c, selOrig, optOrder) {
-      origOpenAskAiModal(c, selOrig, optOrder);
-      if (!c) return;
-
-      var modalBody = document.getElementById("askAiModalBody");
-      // 0. Sync switch A11Y attributes (role, aria-label, aria-checked) on recreated AI modal switches
-      [
-        ["aiModalAppSw", "手機版優先喚起 Gemini App"],
-        ["aiModalQuickSw", "極速直達模式（按 G 直接複製並跳轉）"]
-      ].forEach(function (pair) {
-        var sw = document.getElementById(pair[0]);
-        if (!sw) return;
-        sw.setAttribute("role", "switch");
-        sw.setAttribute("aria-label", pair[1]);
-        sw.setAttribute("aria-checked", sw.classList.contains("on") ? "true" : "false");
-        if (!sw.dataset.a11yBound) {
-          sw.dataset.a11yBound = "1";
-          sw.addEventListener("click", function () {
-            var self = this;
-            setTimeout(function () {
-              self.setAttribute("aria-checked", self.classList.contains("on") ? "true" : "false");
-            }, 0);
-          });
-        }
-      });
-      // 1. Compact Collapsible AI Thread URL Disclosure Bar (saves ~175px vertical space on mobile & desktop!)
-      var urlCard = modalBody ? modalBody.querySelector(".ai-url-card") : null;
-      if (urlCard && !urlCard.querySelector(".ai-url-summary-bar")) {
-        var collapsible = document.createElement("div");
-        collapsible.className = "ai-url-collapsible";
-        while (urlCard.firstChild) {
-          collapsible.appendChild(urlCard.firstChild);
-        }
-        function computeUrlPillMeta() {
-          var inpEl = document.getElementById("aiChatUrlInput");
-          var curU = String((inpEl && inpEl.value) || db.aiChatUrl || "");
-          var isCustom = /gemini\.google\.com\/app\/[a-zA-Z0-9_-]{6,}/i.test(curU) ||
-                         /chatgpt\.com\/c\//i.test(curU) ||
-                         /claude\.ai\/chat\//i.test(curU);
-          var hostName = /chatgpt\.com/i.test(curU) ? "ChatGPT" : (/claude\.ai/i.test(curU) ? "Claude" : "Gemini");
-          return {
-            isCustom: isCustom,
-            text: isCustom ? ("✓ 已綁定 " + hostName + " 對話") : ("目標：" + hostName + " 首頁")
-          };
-        }
-        var meta0 = computeUrlPillMeta();
-        var sumBar = document.createElement("div");
-        sumBar.className = "ai-url-summary-bar";
-        sumBar.innerHTML =
-          '<div class="ai-url-summary-left">' +
-            '<span class="vm-trans-status ' + (meta0.isCustom ? "ok" : "warn") + '" id="aiUrlQuickPill">' + meta0.text + '</span>' +
-            '<span class="ai-url-summary-title">專屬 AI 對話連結</span>' +
-          '</div>' +
-          '<button type="button" class="ai-url-toggle-btn" id="aiUrlExpandBtn">設定網址 ▾</button>';
-        urlCard.appendChild(sumBar);
-        urlCard.appendChild(collapsible);
-        urlCard.classList.add("is-collapsed");
-
-        var expBtn = document.getElementById("aiUrlExpandBtn");
-        if (expBtn) {
-          expBtn.addEventListener("click", function () {
-            var collapsed = urlCard.classList.toggle("is-collapsed");
-            expBtn.textContent = collapsed ? "設定網址 ▾" : "收合設定 ▴";
-          });
-        }
-        var syncQuickPill = function () {
-          setTimeout(function () {
-            var qp = document.getElementById("aiUrlQuickPill");
-            if (!qp) return;
-            var mNow = computeUrlPillMeta();
-            qp.className = "vm-trans-status " + (mNow.isCustom ? "ok" : "warn");
-            qp.textContent = mNow.text;
-          }, 10);
-        };
-        var svBtn = document.getElementById("aiSaveUrlBtn");
-        if (svBtn) svBtn.addEventListener("click", syncQuickPill);
-        collapsible.querySelectorAll("[data-ai-preset-url]").forEach(function (pb) {
-          pb.addEventListener("click", syncQuickPill);
-        });
-      }
-
-      // 2. Move .ai-modal-actions to be the VERY LAST child of #askAiModalBody so position:sticky docks cleanly!
-      var actionsBoxAll = modalBody ? modalBody.querySelector(".ai-modal-actions") : null;
-      if (modalBody && actionsBoxAll) {
-        modalBody.appendChild(actionsBoxAll);
-      }
-
-      var hasImg = Boolean(c.exhibit || c.is_dd);
-      if (!hasImg) return;
-
-      var safeBadge = String(c.badge || "CCNA").replace(/[^A-Za-z0-9_-]/g, "");
-      var qImgSrc = c.exhibit || "";
-      var aImgExportSrc = c.is_dd ? (buildDDAnswerSvgDataUri(c, true) || "") : "";
-
-      function curPrompt() {
-        var area = document.getElementById("aiPromptArea");
-        return area ? area.value : buildAiQuestionPrompt(c, activeAiAngle || "SIMPLE", "", selOrig || [], optOrder || null);
-      }
-
-      function getBestImgPromise() {
-        if (qImgSrc && aImgExportSrc) return buildCombinedQAPngBlob(qImgSrc, aImgExportSrc, c.badge);
-        if (qImgSrc) return imageSrcToPngBlob(qImgSrc, false);
-        if (aImgExportSrc) return imageSrcToPngBlob(aImgExportSrc, true);
-        return null;
-      }
-
-      // Pre-warm PNG blobs in the background as soon as modal opens so clicks copy in ~5ms
-      var warmQProm = qImgSrc ? imageSrcToPngBlob(qImgSrc, false) : null;
-      var warmAProm = aImgExportSrc ? imageSrcToPngBlob(aImgExportSrc, true) : null;
-      var warmBestProm = getBestImgPromise();
-      if (warmQProm) warmQProm.catch(function () {});
-      if (warmAProm) warmAProm.catch(function () {});
-      if (warmBestProm) warmBestProm.catch(function () {});
-
-      // Honest, crystal-clear tip explaining why 2-step paste is 100% reliable in Gemini/ChatGPT
-      var tipEl = document.querySelector("#askAiModalBody .ai-media-tip");
-      if (tipEl) {
-        tipEl.innerHTML =
-          '💡 <b>圖文完美傳給 AI（零遺漏 2 步）：</b>因 Gemini / ChatGPT 一次 Ctrl+V 只能接收圖片或文字其中一種：' +
-          '<b>① 先點「複製圖片並開啟 AI」進對話框貼圖 → ② 回來點「複製純文字提問」再貼上文字</b>即可同時送出！';
-      }
-
-      // Cleanly label individual picture buttons (100% pure picture)
-      if (qImgSrc) {
-        replaceBtnWithHandler("aiCopyQImgBtn", "📋 只複製原題圖", function () {
-          copyPurePngOnly(warmQProm || imageSrcToPngBlob(qImgSrc, false), safeBadge + "_question.png", "🖼️ 已複製「原題附圖」（純圖片）！進 AI 按 Ctrl+V 貼上");
-        });
-      }
-      if (aImgExportSrc) {
-        replaceBtnWithHandler("aiCopyAImgBtn", "📋 只複製答案圖", function () {
-          copyPurePngOnly(warmAProm || imageSrcToPngBlob(aImgExportSrc, true), safeBadge + "_answer.png", "✅ 已複製「答案圖解」（純圖片）！進 AI 按 Ctrl+V 貼上");
-        });
-      }
-      if (qImgSrc && aImgExportSrc) {
-        replaceBtnWithHandler("aiCopyComboImgBtn", "🖼️ 複製「原題＋答案」圖片", function () {
-          copyPurePngOnly(warmBestProm || buildCombinedQAPngBlob(qImgSrc, aImgExportSrc, c.badge), safeBadge + "_qa.png", "🖼️ 已複製「原題＋答案圖」（純圖片）！進 AI 按 Ctrl+V 貼上");
-        });
-      }
-
-      // Upgrade Bottom Action Bar into a Crystal-Clear 2-Step Guided Bar:
-      // Step 1: Copy Picture & Open AI (leaves modal OPEN so Step 2 is 1 click away when returning!)
-      // Step 2: Copy Pure Prompt Text (100% guaranteed pure text paste!)
-      var actionsBox = document.querySelector("#askAiModalBody .ai-modal-actions");
-      if (actionsBox) {
-        actionsBox.classList.add("dd-two-step");
-        actionsBox.innerHTML =
-          '<button type="button" class="ai-launch-btn dd-step-btn" id="aiCopyAndOpenBtn">' +
-            '<span class="step-num">1</span>' +
-            '<span id="aiStep1Lbl">' + (c.is_dd ? '複製圖片並開啟 AI 對話' : '複製附圖並開啟 AI 對話') + '</span>' +
-          '</button>' +
-          '<button type="button" class="btn-secondary dd-step-btn" id="aiCopyOnlyBtn">' +
-            '<span class="step-num">2</span>' +
-            '<span id="aiStep2Lbl">複製純文字提問</span>' +
-          '</button>';
-
-        var step1Btn = document.getElementById("aiCopyAndOpenBtn");
-        var step2Btn = document.getElementById("aiCopyOnlyBtn");
-        var step1Lbl = document.getElementById("aiStep1Lbl");
-        var step2Lbl = document.getElementById("aiStep2Lbl");
-
-        step1Btn.addEventListener("click", function () {
-          var uInp = document.getElementById("aiChatUrlInput");
-          var u = sanitizeAiUrl(uInp ? uInp.value : db.aiChatUrl);
-          db.aiChatUrl = u;
-          db.coachUpdatedAt = Date.now();
-          saveDB();
-          var imgProm = warmBestProm || getBestImgPromise();
-          var txt = curPrompt();
-          if (!imgProm) {
-            launchAiWithPrompt(txt, u);
-            return;
-          }
-          // Immediate tactile feedback (0ms latency) & highlight Step 2 for when user returns
-          step1Btn.classList.add("step-done");
-          if (step1Lbl) step1Lbl.textContent = "✓ 圖片已複製（可重按）";
-          step2Btn.classList.remove("step-done");
-          step2Btn.classList.add("step-next");
-          if (step2Lbl) step2Lbl.textContent = "貼完圖點此複製純文字 →";
-
-          var launched = false;
-          function launchOnce() {
-            if (launched) return;
-            launched = true;
-            openExternalAiUrl(u, txt);
-          }
-          // Wait briefly for clipboard.write to finish while document is still focused, with 240ms safety cap
-          var safetyTimer = setTimeout(launchOnce, 240);
-          copyPurePngOnly(
-            imgProm,
-            safeBadge + "_diagram.png",
-            "① 已複製純圖片並開啟 AI！貼上圖片後，回來按「② 複製純文字提問」"
-          ).then(function () {
-            clearTimeout(safetyTimer);
-            launchOnce();
-          }, function () {
-            clearTimeout(safetyTimer);
-            launchOnce();
-          });
-        });
-
-        step2Btn.addEventListener("click", function () {
-          var txt = curPrompt();
-          syncCopyTextNow(txt);
-          step2Btn.classList.remove("step-next");
-          step2Btn.classList.add("step-done");
-          if (step2Lbl) step2Lbl.textContent = "✓ 已複製純文字！進 AI 貼上";
-          showToast("② 已複製「100% 純文字提問」！切換回 Gemini 按 Ctrl+V / ⌘+V 貼上即可");
-        });
-      }
-    };
-  })();
-
   /* =====================================================================
      DUAL-LIBRARY CONCEPT BRIDGE (EXAM <-> JEREMY) + QUICK-PEEK SHEET
      - Lazily builds TF-IDF + CCNA-protocol-boosted inverted index across all 3,278 cards
@@ -8495,7 +8138,7 @@ window.__CCNA_START_APP__ = function () {
         + getStatusChipHTML(target)
         + '</div>'
         + '<div class="rp-tool-btns">'
-        + '<button type="button" class="wg-btn-sm" id="rpAskAiBtn" title="帶入本題與圖片深入問 AI (G)" style="color:var(--accent-text);">✨ 問 AI</button>'
+        + '<button type="button" class="wg-btn-sm" id="rpAskAiBtn" title="複製本題提問文字或附圖 (G)" style="color:var(--accent-text);">📋 複製問 AI</button>'
         + '<button type="button" class="wg-btn-sm' + (peekState.wordTap ? ' primary' : '') + '" id="rpWordTapBtn" title="點英文單字即查 CCNA 字典與翻譯 (W)">🔤 查詞</button>'
         + '<button type="button" class="wg-btn-sm' + (starred ? ' resolve' : '') + '" id="rpStarBtn" title="加入或取消收藏 (B)">' + (starred ? '★ 已收藏' : '☆ 收藏') + '</button>'
         + '<button type="button" class="wg-btn-sm' + (peekState.showZh ? ' primary' : '') + '" id="rpZhToggleBtn" title="一鍵切換所有中英對照 (T)">文A ' + (peekState.showZh ? '中文·ON' : '中文·OFF') + '</button>'
@@ -8725,6 +8368,10 @@ window.__CCNA_START_APP__ = function () {
 
       body.innerHTML = topToolbarHTML + qBoxHTML + interactiveHTML + solHTML;
       foot.innerHTML = dockFootHTML;
+
+      if (peekState.revealed && window.__CCNA_CONCEPT_VISUALS__ && typeof window.__CCNA_CONCEPT_VISUALS__.mountInPeek === "function") {
+        window.__CCNA_CONCEPT_VISUALS__.mountInPeek(body, target, peekState.selOrig, peekState.optOrder);
+      }
 
       // Wire top toolbar inside Quick-Peek Modal
       var askBtn = document.getElementById("rpAskAiBtn");
@@ -9508,7 +9155,11 @@ window.__CCNA_START_APP__ = function () {
       var colRight = document.querySelector("#studyCardHost .col-right");
       if (!colRight) return;
       var hasSol = colRight.querySelector(".verdict-banner, .ans-spotlight, .fc-answer-hero, .core-en-card");
-      if (!hasSol || colRight.querySelector(".rel-bridge-card")) return;
+      if (!hasSol) return;
+      if (window.__CCNA_CONCEPT_VISUALS__ && typeof window.__CCNA_CONCEPT_VISUALS__.mountInStudy === "function") {
+        window.__CCNA_CONCEPT_VISUALS__.mountInStudy(colRight, currentCard, selectedOrigOpts, currentOptionOrder);
+      }
+      if (colRight.querySelector(".rel-bridge-card")) return;
 
       var wrap = document.createElement("div");
       wrap.innerHTML = buildRelBridgeHTML(currentCard, false);
@@ -10318,7 +9969,7 @@ window.__CCNA_START_APP__ = function () {
           var kbdLegend = spPop.querySelectorAll("div");
           for (var ki = kbdLegend.length - 1; ki >= 0; ki--) {
             if ((kbdLegend[ki].textContent || "").indexOf("快捷鍵：") !== -1) {
-              kbdLegend[ki].innerHTML = '快捷鍵：<b>A–F</b> 選答案 · <b>Space</b> 核對 · <b>1–4</b> 評分 · <b>G</b> 問 AI · <b>Z</b> 復原 · <b>W</b> 查詞 · <b>B</b> 收藏（作答中 <b>Shift+B</b>）· <b>C</b> 全域速查表（作答中 <b>Shift+C</b>）· <b>T</b> 中/EN · <b>←/→</b> 換題';
+              kbdLegend[ki].innerHTML = '快捷鍵：<b>A–F</b> 選答案 · <b>Space</b> 核對 · <b>1–4</b> 評分 · <b>G</b> 複製 AI 提問 · <b>Z</b> 復原 · <b>W</b> 查詞 · <b>B</b> 收藏（作答中 <b>Shift+B</b>）· <b>C</b> 全域速查表（作答中 <b>Shift+C</b>）· <b>T</b> 中/EN · <b>←/→</b> 換題';
               break;
             }
           }
@@ -10336,7 +9987,7 @@ window.__CCNA_START_APP__ = function () {
       tabSeg.id = "settingsTabSeg";
       tabSeg.innerHTML =
         '<button type="button" class="seg-btn active" data-sp-tab="look">🎨 外觀與閱讀</button>'
-        + '<button type="button" class="seg-btn" data-sp-tab="study">⚙️ 佇列與 AI</button>';
+        + '<button type="button" class="seg-btn" data-sp-tab="study">⚙️ 佇列與抽題</button>';
       var paneLook = document.createElement("div");
       paneLook.className = "sp-pane active";
       paneLook.id = "spPaneLook";
@@ -23781,6 +23432,11 @@ window.__CCNA_START_APP__ = function () {
       },
       openWbDrillModalWith: function (mode, count) {
         if (window.__CCNA_WB_API__) window.__CCNA_WB_API__.openWbDrillModalWith(mode, count);
+      },
+      openCopyAiPrompt: function (card, selOrig, optOrder, angleId) {
+        if (!card) return;
+        if (angleId) activeAiAngle = angleId;
+        openAskAiModal(card, selOrig || [], optOrder || null);
       }
     };
   })();

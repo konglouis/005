@@ -275,25 +275,8 @@
                 <button type="button" class="seg-btn" data-fsize="lg" style="padding:3px 9px;font-size:0.72rem;">大</button>
               </div>
             </div>
-            <div class="pop-row">
-              <div>
-                <div class="pop-row-t">⚡ 問 AI 極速直達模式</div>
-                <div class="pop-row-d">開啟：按 G 直接複製本題並跳轉 Gemini<br>隨時可點下方按鈕或 <b>Shift+G</b> 修改設定</div>
-              </div>
-              <button type="button" class="apple-switch" id="prefAiQuickJump"></button>
-            </div>
-            <div class="pop-row">
-              <div>
-                <div class="pop-row-t">📱 手機優先喚起 Gemini App</div>
-                <div class="pop-row-d">Android 以原生 App Intent 開啟，iPhone 透過 Universal Link 直連 Gemini App</div>
-              </div>
-              <button type="button" class="apple-switch on" id="prefAiOpenApp"></button>
-            </div>
-            <div style="padding:8px 0 2px;">
-              <button type="button" class="btn-secondary" id="prefOpenAiCfgBtn" style="width:100%;padding:8px 12px;font-size:0.78rem;">✨ 編輯專屬 Gemini 對話網址與 AI 設定</button>
-            </div>
             <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:0.71rem;color:var(--muted);line-height:1.55;">
-              快捷鍵：<b>A–F</b> 選答案 · <b>Space</b> 核對詳解 · <b>1–4</b> 評分 · <b>G</b> 問 AI · <b>Shift+G</b> AI 設定 · <b>Z</b> 復原 · <b>W</b> 點字查詞 · <b>B</b> 收藏 · <b>C</b> 速查表 · <b>T</b> 中/EN · <b>←/→</b> 換題
+              快捷鍵：<b>A–F</b> 選答案 · <b>Space</b> 核對詳解 · <b>1–4</b> 評分 · <b>G</b> 複製 AI 提問 · <b>Z</b> 復原 · <b>W</b> 點字查詞 · <b>B</b> 收藏 · <b>C</b> 速查表 · <b>T</b> 中/EN · <b>←/→</b> 換題
             </div>
           </div>
         </div>
@@ -310,7 +293,7 @@
 
       <div class="mobile-seg-bar">
         <nav class="segmented">
-          <button type="button" class="seg-btn active" data-tab="study">Study</button>
+          <button type="button" class="seg-btn active" data-tab="study">刷題</button>
           <button type="button" class="seg-btn" data-tab="wrong">錯題本<span class="tab-badge-cnt err" data-wrong-cnt></span></button>
           <button type="button" class="seg-btn" data-tab="vocab">單字本<span class="tab-badge-cnt" data-vocab-cnt></span></button>
           <button type="button" class="seg-btn" data-tab="decks">牌組</button>
@@ -750,13 +733,13 @@
   </div>
 </div>
 
-<!-- v31 ASK AI (GEMINI DIRECT CONVERSATION) MODAL -->
+<!-- v37 COPY-ONLY AI PROMPT MODAL -->
 <div class="apple-modal-backdrop" id="askAiModal">
-  <div class="apple-modal" style="max-width:760px;" role="dialog" aria-label="Ask AI (Gemini) Deep Explanation">
+  <div class="apple-modal" style="max-width:760px;" role="dialog" aria-label="Copy AI Prompt for Visual Explanation">
     <div class="am-head">
       <div style="min-width:0;">
-        <div class="am-title" id="aiModalTitle">✨ 一鍵問 Gemini AI（快捷鍵 G）</div>
-        <div style="font-size:0.75rem;color:var(--muted);margin-top:2px;" id="aiModalSub">自動打包完整題目、你的選項、正解與詳解，一鍵帶入專屬 AI 對話深挖觀念</div>
+        <div class="am-title" id="aiModalTitle">📋 複製 AI 提問稿（快捷鍵 G）</div>
+        <div style="font-size:0.75rem;color:var(--muted);margin-top:2px;" id="aiModalSub">自動整理題目、選項、正解與詳解，選好講解角度後一鍵複製，貼到任何 AI（Gemini / ChatGPT / Claude）即可發問</div>
       </div>
       <button type="button" class="am-close" id="closeAskAiModalBtn">✕</button>
     </div>
@@ -768,6 +751,7 @@
 <script defer src="js/storage-idb.js"></script>
 <script defer src="js/pwa.js"></script>
 <script defer src="js/session-history.js"></script>
+<script defer src="js/concept-visuals.js"></script>
 <script defer src="js/app.js"></script>
 <script defer src="js/pomodoro.js"></script>
 <script defer src="js/mobile-ux.js"></script>
