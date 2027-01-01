@@ -722,7 +722,9 @@
   background: var(--accent-soft);
   color: var(--accent-text, var(--accent));
   border: 1px solid var(--accent-border, transparent);
-  word-break: break-all;
+  word-break: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
 }
 .cv-analogy-box {
   padding: 11px 13px;
@@ -941,5 +943,123 @@
   background: var(--green-bg);
   border: 1px solid var(--green-border, var(--green-solid));
   color: var(--green);
+  font-weight: 800;
+}
+
+/* ---------- 8. Per-Question Inline Code, Plain Breakdown & Option Contrast ---------- */
+.cv-code {
+  display: inline;
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-family: var(--font-mono, ui-monospace, Menlo, Consolas, monospace);
+  font-size: 0.9em;
+  font-weight: 700;
+  background: var(--bg-inset);
+  border: 1px solid var(--border);
+  color: var(--accent-text, var(--accent));
+  word-break: break-word;
+}
+.cv-plain-box {
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  margin-bottom: 9px;
+}
+.cv-plain-head {
+  font-size: 0.81rem;
+  font-weight: 800;
+  color: var(--accent-text, var(--accent));
+  margin-bottom: 4px;
+}
+.cv-plain-lead {
+  font-size: 0.81rem;
+  line-height: 1.54;
+  color: var(--text);
+  word-break: break-word;
+}
+.cv-opt-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0;
+}
+.cv-opt-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  font-size: 0.78rem;
+  line-height: 1.48;
+  color: var(--text);
+}
+.cv-opt-row.is-ok {
+  background: var(--green-bg);
+  border-color: var(--green-border, var(--green-solid));
+}
+.cv-opt-row.is-no {
+  background: var(--red-bg);
+  border-color: var(--red-border, var(--border));
+}
+.cv-opt-row.is-info {
+  background: var(--accent-soft);
+  border-color: var(--accent-border, var(--border));
+}
+.cv-opt-tag {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  background: var(--bg-panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+.cv-opt-row.is-ok .cv-opt-tag {
+  color: var(--green);
+  border-color: var(--green-border, var(--green-solid));
+}
+.cv-opt-row.is-no .cv-opt-tag {
+  color: var(--red);
+  border-color: var(--red-border, var(--red-solid));
+}
+.cv-opt-row.is-info .cv-opt-tag {
+  color: var(--accent-text, var(--accent));
+  border-color: var(--accent-border, var(--accent));
+}
+.cv-opt-txt {
+  flex: 1 1 auto;
+  min-width: 0;
+  word-break: break-word;
+}
+.cv-opt-note {
+  color: var(--text-2, var(--muted));
+}
+.cv-cli-note {
+  margin-top: 8px;
+  padding: 8px 11px;
+  border-radius: 9px;
+  background: var(--amber-bg);
+  border: 1px solid var(--amber-border, transparent);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--text);
+  word-break: break-word;
+}
+.cv-cli-note b {
+  color: var(--amber);
+}
+.cv-analogy-story strong,
+.cv-takeaways strong,
+.cv-step-body strong,
+.cv-cl-take strong {
+  color: var(--text);
   font-weight: 800;
 }
