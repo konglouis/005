@@ -902,3 +902,44 @@
 #askAiModalBody .ai-prompt-pre {
   min-height: 210px;
 }
+
+/* ---------- 7. Concept Visuals Direct Card-to-Concept Callout ---------- */
+.cv-card-link-box {
+  margin-top: 9px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--green-solid);
+}
+.cv-cl-lbl {
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--green);
+  margin-bottom: 3px;
+}
+.cv-cl-sentence,
+.cv-cl-ans {
+  font-size: 0.81rem;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--text);
+  word-break: break-word;
+}
+.cv-cl-take {
+  font-size: 0.77rem;
+  line-height: 1.48;
+  color: var(--text-2, var(--muted));
+  margin-top: 3px;
+  word-break: break-word;
+}
+.cv-blank-ans {
+  display: inline-block;
+  padding: 0 7px;
+  margin: 0 2px;
+  border-radius: 6px;
+  background: var(--green-bg);
+  border: 1px solid var(--green-border, var(--green-solid));
+  color: var(--green);
+  font-weight: 800;
+}
