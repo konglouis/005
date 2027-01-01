@@ -160,14 +160,16 @@ window.__CCNA_START_ICONS__ = function () {
   var ESC = KEYS.map(function (k) { return k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); });
   var RE = new RegExp("(" + ESC.join("|") + ")", "g");
 
-  var SKIP_TAGS = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, INPUT: 1, PRE: 1, CODE: 1, SVG: 1, PATH: 1, CIRCLE: 1, RECT: 1, POLYGON: 1, LINE: 1 };
-  var SKIP_SEL = ".ic, [data-ctx], .q-title, .ch-en, .zh-drawer, .sol-zh-drawer, .core-en-text, .core-zh-block, " +
+  var SKIP_TAGS = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, INPUT: 1, PRE: 1, CODE: 1, SVG: 1, PATH: 1, CIRCLE: 1, RECT: 1, POLYGON: 1, LINE: 1, TEXT: 1, TSPAN: 1, G: 1, DEFS: 1, MARKER: 1 };
+  var SKIP_SEL = "svg, .cv-svg, .cv-svg-wrap, #cvSvgLightbox, .ic, [data-ctx], .q-title, .ch-en, .zh-drawer, .sol-zh-drawer, .core-en-text, .core-zh-block, " +
                  ".bd-reason-en, .bd-reason-zh, .fc-answer-body, .fc-answer-zh, .trap-zh-sub, .vc-word, .vc-zh, " +
                  ".vc-quote, .sfb-word, .sfb-zh-preview, .ai-prompt-pre, .exhibit-ocr-pre, .cli-pre, .sim-topo-pre";
 
   function shouldSkip(el) {
     if (!el || el.nodeType !== 1) return true;
-    if (SKIP_TAGS[el.tagName]) return true;
+    if (el.namespaceURI === "http://www.w3.org/2000/svg") return true;
+    var tag = String(el.tagName || "").toUpperCase();
+    if (SKIP_TAGS[tag]) return true;
     if (el.closest && el.closest(SKIP_SEL)) return true;
     return false;
   }

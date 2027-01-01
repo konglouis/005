@@ -7962,6 +7962,26 @@ window.__CCNA_START_APP__ = function () {
       var cross = [];
       var same = [];
 
+      var microHits = {};
+      if (window.__CCNA_CONCEPT_VISUALS__ && typeof window.__CCNA_CONCEPT_VISUALS__.getMicroConceptMatches === "function") {
+        var mc = window.__CCNA_CONCEPT_VISUALS__.getMicroConceptMatches(card);
+        if (mc) {
+          var addIds = function (ids, dest) {
+            if (!ids || !ids.length) return;
+            for (var mi = 0; mi < ids.length && dest.length < 3; mi++) {
+              var mpos = idxObj.byId[ids[mi]];
+              if (typeof mpos !== "number") continue;
+              var mcard = cards[mpos];
+              if (!mcard || mcard.id === card.id || dest.indexOf(mcard) !== -1) continue;
+              dest.push(mcard);
+              microHits[mcard.id] = 1;
+            }
+          };
+          addIds(mc.sameIds, same);
+          addIds(mc.crossIds, cross);
+        }
+      }
+
       if (typeof pos === "number") {
         var scores = {};
         var qVec = idxObj.vecs[pos] || [];
@@ -7990,12 +8010,12 @@ window.__CCNA_START_APP__ = function () {
           var cSrc = getCardSource(cand);
           var stemSig = String(cand.en_q || "").toLowerCase().slice(0, 48);
           if (cSrc !== src) {
-            if (cross.length < 3 && (seenStemCross[stemSig] || 0) < 2) {
+            if (cross.length < 3 && cross.indexOf(cand) === -1 && (seenStemCross[stemSig] || 0) < 2) {
               seenStemCross[stemSig] = (seenStemCross[stemSig] || 0) + 1;
               cross.push(cand);
             }
           } else {
-            if (same.length < 3 && (seenStemSame[stemSig] || 0) < 2) {
+            if (same.length < 3 && same.indexOf(cand) === -1 && (seenStemSame[stemSig] || 0) < 2) {
               seenStemSame[stemSig] = (seenStemSame[stemSig] || 0) + 1;
               same.push(cand);
             }
@@ -8019,7 +8039,7 @@ window.__CCNA_START_APP__ = function () {
         }
       }
 
-      var res = { cross: cross.slice(0, 3), same: same.slice(0, 3) };
+      var res = { cross: cross.slice(0, 3), same: same.slice(0, 3), microHits: microHits };
       idxObj.cache[card.id] = res;
       return res;
     }
@@ -8054,12 +8074,14 @@ window.__CCNA_START_APP__ = function () {
         var stemPrev = (sp.stem || rc.en_q || "").replace(/\[\.\.\.\]/g, "[ ··· ]");
         if (stemPrev.length > 130) stemPrev = stemPrev.slice(0, 130) + "…";
         var starMark = isBookmarked(rc.id) ? '<span style="color:var(--amber);font-size:0.75rem;" title="已收藏">★</span>' : "";
+        var microTag = (rel.microHits && rel.microHits[rc.id]) ? '<span class="rel-micro-pill">同微觀念</span>' : "";
         return '<button type="button" class="rel-item-btn" data-rel-peek="' + esc(rc.id) + '" data-rel-host="' + esc(c.id) + '" data-rel-tab-cur="' + esc(tab) + '" data-rel-idx="' + i + '">'
           + '<div class="rel-item-top">'
           + '<div class="rel-item-meta">'
           + renderSourcePill(rc, true)
           + '<span class="meta-pill dark" style="padding:1px 6px;font-size:0.65rem;">' + esc(rc.badge || "") + '</span>'
           + '<span class="meta-pill" style="padding:1px 6px;font-size:0.65rem;">' + esc(wm.shortBadge || rc.deck || "") + '</span>'
+          + microTag
           + getStatusChipHTML(rc)
           + starMark
           + '</div>'

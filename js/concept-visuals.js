@@ -16,12 +16,195 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
   "use strict";
 
   var TAB_PREF_KEY = "ccna_cv_tab_v1";
+  var LANG_PREF_KEY = "ccna_cv_lang_v1";
   var activeTabPref = "SVG"; // "SVG" | "ANALOGY"
+  var activeLang = "zh"; // "zh" | "en"
   try {
     var saved = localStorage.getItem(TAB_PREF_KEY);
     if (saved === "SVG" || saved === "ANALOGY") activeTabPref = saved;
     else if (saved === "STEPS") activeTabPref = "SVG";
+    var savedLang = localStorage.getItem(LANG_PREF_KEY);
+    if (savedLang === "en" || savedLang === "zh") activeLang = savedLang;
   } catch (e) {}
+
+  function L(zh, en) {
+    return activeLang === "en" ? en : zh;
+  }
+
+  // Exact & substring English rendering dictionary for existing Tier 1/2 SVG labels
+  var EN_PAIRS = [
+    ["RP 或 BLK", "RP / BLK"],
+    ["區塊大小 ", "Block "],
+    ["｜可用 ", " | Usable "],
+    ["① LAN 介面", "1. LAN Int"],
+    ["④ WAN 介面", "4. WAN Int"],
+    ["LLQ（嚴格優先）", "LLQ (Strict Priority)"],
+    ["TCP（連線導向）", "TCP (Reliable)"],
+    ["UDP（無連線）", "UDP (Best-Effort)"],
+    ["前 24b ｜ 後 24b", "Left 24b | Right 24b"],
+    ["變 64 bits", "Now 64 bits"],
+    ["U/L 位元 0 ↔ 1", "U/L bit 0 <-> 1"],
+    ["口訣：切一半 → 塞 FFFE → 第 7 位反轉（0x02 ⇄ 0x00）", "Rule: Split -> Insert FFFE -> Flip 7th bit (0x02 <-> 0x00)"],
+    ["所有節點 All Nodes", "All Nodes"],
+    ["所有路由器 All Routers", "All Routers"],
+    ["DHCPv6 伺服器/中繼", "DHCPv6 Srv/Relay"],
+    ["啟用 IPv6 路由器介面會自動加入 FF02::1、FF02::2 與 Solicited-Node 群組！", "IPv6 router interfaces join FF02::1, FF02::2 & Solicited-Node automatically"],
+    ["Global Unicast (公網)", "Global Unicast"],
+    ["Unique Local (私有)", "Unique Local (ULA)"],
+    ["Link-Local (同鏈路)", "Link-Local"],
+    ["Multicast (群播)", "Multicast"],
+    ["所有啟用 IPv6 的介面都會自動生成 FE80:: Link-Local 位址（不可跨路由器）", "Every IPv6 interface auto-generates FE80:: Link-Local (non-routable)"],
+    ["計算公式：總位址 ", "Formula: Total "],
+    ["，扣掉頭（網段）尾（廣播）＝ ", " - 2 (Net & Bcast) = "],
+    [" 個可用 IP", " usable IPs"],
+    ["狀態矩陣", " States"],
+    ["白話比喻", "Intuition"],
+    ["白話精講", "Plain Breakdown"],
+    ["傳統 STP (802.1D) 四大狀態能力對照", "Classic STP (802.1D) 4-State Matrix"],
+    ["RSTP (802.1w) 三大狀態能力對照", "RSTP (802.1w) 3-State Matrix"],
+    ["傳統 STP (802.1D) 四大狀態", "Classic STP (802.1D) 4 States"],
+    ["RSTP (802.1w) 三大狀態", "RSTP (802.1w) 3 States"],
+    ["狀態", "State"],
+    ["學 MAC", "Learn MAC"],
+    ["轉發資料", "Forward"],
+    ["備註", "Notes"],
+    ["只收不送", "Rx only"],
+    ["收 / 不轉", "Rx / no fwd"],
+    ["收 / 送", "Rx / Tx"],
+    ["穩定阻斷 (Max 20s)", "Stable Block (20s)"],
+    ["過渡 15s", "Transitional 15s"],
+    ["穩定轉發", "Stable Fwd"],
+    ["整合舊 BLK+LIS", "Merged BLK+LIS"],
+    ["只學 MAC 不轉", "Learn MAC only"],
+    ["正常轉發流量", "Normal traffic"],
+    ["本題：", "Focus: "],
+    ["本題 ★", "FOCUS"],
+    [" ★ 本題", " [FOCUS]"],
+    ["預設 STP 計時器：Hello 2s · Forward Delay 15s (LIS+LRN=30s) · Max Age 20s", "STP Timers: Hello 2s · Forward Delay 15s (LIS+LRN=30s) · Max Age 20s"],
+    ["RSTP 把 Disabled + Blocking + Listening 合併為 Discarding（收斂秒級）", "RSTP merges Disabled + Blocking + Listening into Discarding (sub-sec convergence)"],
+    ["STP Bridge ID（共 8 Bytes = 64 bits）：前 16 bits 被切兩段！", "STP Bridge ID (8 Bytes = 64 bits): Top 16 bits split in two"],
+    ["低 12 bits 被 VLAN ID 佔走 → 前 4 bits 每 +1，數值固定跳 +2¹² = +4096！", "Lower 12 bits hold VLAN ID -> each +1 in top 4 bits steps by +2¹² = +4096"],
+    ["32768 預設", "32768 Default"],
+    ["共 16 個合法值（0, 4096 … 32768 … 61440）· 例：vlan 10 priority 4096", "16 valid values (0, 4096 ... 32768 ... 61440) · ex: vlan 10 priority 4096"],
+    ["預設 Priority：32768（＝ 8 × 4096，正中間）", "Default Priority: 32768 (= 8 x 4096, midpoint)"],
+    ["PVST+ VLAN 1 實際值：32768 + 1 = 32769", "PVST+ VLAN 1 effective: 32768 + 1 = 32769"],
+    ["設在 0–65535 中間值 32768，讓管理者能調低（搶 Root）或調高（避開 Root）", "Midpoint 32768 lets admins lower (win Root) or raise (avoid Root)"],
+    ["4 bits（0–61440）", "4 bits (0-61440)"],
+    ["12 bits（VLAN ID）", "12 bits (VLAN ID)"],
+    ["48 bits（硬體唯一碼）", "48 bits (Hardware ID)"],
+    ["4 bits → 16 階", "4 bits -> 16 steps"],
+    ["48 bits → Priority 相同時比 MAC 最小", "48 bits -> tie-breaker (lowest MAC)"],
+    ["4 + 12 + 48 = 64 bits（8 bytes）；優先順序：Priority 最小 → 比較 MAC 最小", "4 + 12 + 48 = 64 bits (8B); lowest Priority, then lowest MAC wins"],
+    ["傳統 STP (802.1D) 16-bit 路徑成本表：越快越便宜", "Classic STP (802.1D) 16-bit Path Cost: Faster = Lower"],
+    ["RSTP (802.1w) 32-bit 路徑成本表：越快越便宜", "RSTP (802.1w) 32-bit Path Cost: Faster = Lower"],
+    ["802.1D 必背：10M=100｜100M=19｜1G=4｜10G=2", "802.1D Costs: 10M=100 | 100M=19 | 1G=4 | 10G=2"],
+    ["RSTP 必背：10M=2M｜100M=200k｜1G=20k｜10G=2k（剛好都是 2 乘 10 的次方！）", "RSTP Costs: 10M=2M | 100M=200k | 1G=20k | 10G=2k"],
+    ["單一碰撞域（鏈路）放大鏡：兩端必選出唯一 1 個 DP 負責轉發", "Single Collision Domain: Exactly 1 DP forwards per segment"],
+    ["離 Root 較近（Cost 低）", "Closer to Root (lower cost)"],
+    ["離 Root 較遠（Cost 高）", "Farther from Root (higher cost)"],
+    ["同一個碰撞域", "Same segment"],
+    ["轉發或阻斷", "Fwd or Block"],
+    ["DP 負責「把流量從 Root 方向往這段鏈路放行」", "DP forwards traffic away from Root onto this segment"],
+    ["整段連線只有 1 個 DP；另一端若是往 Root 的最佳口就是 RP，否則 Blocking/Alternate", "1 DP per link; opposite end is RP (best path to Root) or Blocking/Alternate"],
+    ["Non-Root Switch 選唯一 Root Port (RP) 的 3 關淘汰賽", "Non-Root Switch: 3-Step Root Port (RP) Tie-Breaker"],
+    ["小者勝出", "Lowest Wins"],
+    ["① 最低 Root Path Cost", "1. Lowest Root Cost"],
+    ["沿途累計成本加總最小", "Sum of path costs"],
+    ["② 最低鄰居 Bridge ID", "2. Lowest Neighbor BID"],
+    ["上游送出 BPDU 的交換器", "Upstream BPDU sender"],
+    ["③ 最低鄰居 Port ID", "3. Lowest Neighbor Port ID"],
+    ["對端發送埠（非本地埠！）", "Sender port (not local!)"],
+    ["即時算給你看：LPM 最長前綴比對（前綴越長越精確）", "Live Math: Longest Prefix Match (longer prefix wins)"],
+    ["目標主機 IP", "Target Host IP"],
+    ["✓ 最長勝出", " [WIN: LPM]"],
+    ["△ 命中但較短", " [shorter]"],
+    ["✗ 範圍外", " [miss]"],
+    ["子網即時拆解：", "Live Subnet Block: "],
+    ["遮罩 ", "Mask "],
+    ["可用主機範圍（共 ", "Usable Hosts ("],
+    [" 台）", " total)"],
+    ["主機位元：", "Host bits: "],
+    ["縮寫逐字拆解：", "Acronym Breakdown: "],
+    ["拖拉分類配對（依本題正確答案繪製）", "Drag & Drop Buckets (Solved)"],
+    ["一對一配對關係（依本題正確答案繪製）", "Drag & Drop Pairs (Solved)"],
+    ["有序流程步驟（順序必背）", "Ordered Steps (Solved)"],
+    ["流程步驟總覽（依本題正解）", "Process Steps (Solved)"],
+    ["CLI 指令解剖：", "CLI Dissector: "],
+    ["實戰 Simlet 核心設定指令拆解", "Simlet Core CLI Dissector"],
+    ["藍框＝固定關鍵字 · 橘框＝自訂參數", "Blue = Keyword · Amber = Parameter"],
+    ["模式：", "Mode: "],
+    ["務必注意參數順序與輸入層級", "Check argument order and IOS mode"],
+    ["此指令為固定關鍵字，無需自訂參數", "Fixed keywords (no custom parameters)"],
+    ["L2 迴圈 → 廣播風暴（Ethernet 表頭沒有 TTL，永遠停不下來！）", "L2 Loop -> Broadcast Storm (no TTL in Ethernet header!)"],
+    ["複製廣播 → ×2", "Flood x2"],
+    ["收到再轉 → ×4", "Loop x4"],
+    ["CPU 飆到 100%", "CPU hits 100%"],
+    ["FFFF.FFFF.FFFF 無限繞圈！", "Broadcast loops forever!"],
+    ["MAC Flapping：同一個來源 MAC 瘋狂在不同埠之間來回改寫", "MAC Flapping: Same Src MAC bounces across ports"],
+    ["前一刻：Gi0/1", "t0: Gi0/1"],
+    ["下一毫秒：Gi0/2", "t1: Gi0/2"],
+    ["IPv4 封包表頭（20 Bytes）— 本題考點已亮綠框", "IPv4 Header (20 Bytes) — Tested field highlighted"],
+    ["IPv4 表頭 Protocol 欄位必背編號（用來指明上層內容）", "IPv4 Protocol Numbers (upper-layer payload ID)"],
+    ["IPv4 Class A–E 規律：『0』每次往右移一格！", "IPv4 Class A-E: leading '0' shifts right by 1"],
+    ["IANA 三大 Port 範圍（16-bit：0 ～ 65535）", "IANA Port Ranges (16-bit: 0 - 65535)"],
+    ["Well-Known 系統埠", "Well-Known"],
+    ["Registered 註冊埠", "Registered"],
+    ["Syslog Severity 等級：數字越小越嚴重（0 最緊急 → 7 最詳細）", "Syslog Severity: Lower = More Severe (0-7)"],
+    ["Cisco Syslog 訊息標準格式拆解", "Cisco Syslog Message Format"],
+    ["OSPF 鄰居狀態機：Down → Full（DROther 彼此正常停在 2-Way）", "OSPF Neighbor States: Down -> Full (DROther stays 2-Way)"],
+    ["OSPF 路由器四大角色定位（所有非零區必須連上 Area 0）", "OSPF Router Roles (all areas connect to Area 0)"],
+    ["OSPF Router-ID 決定順位 ＋ DR/BDR 選舉鐵律（不搶佔！）", "OSPF Router-ID Order + Non-Preemptive DR/BDR"],
+    ["AD 管理距離排行：數字越小越可信（前綴相同時才比 AD！）", "Administrative Distance: Lower Wins (same prefix only)"],
+    ["OSI 七層模型與 PDU 打包名稱", "OSI 7-Layer Model & PDU Names"],
+    ["IPv6 NDP（鄰居探索）四大 ICMPv6 Type 編號", "IPv6 NDP ICMPv6 Types (133-136)"],
+    ["IPv6 Multicast 必背群播群組（無廣播，改用 FF02::）", "IPv6 Well-Known Multicast Groups (FF02::)"],
+    ["EUI-64：將 48-bit MAC 自動擴充為 64-bit Interface ID", "EUI-64: Expand 48-bit MAC to 64-bit Interface ID"],
+    ["① 48-bit MAC 切半", "1. Split 48-bit MAC"],
+    ["② 正中間插入 FFFE", "2. Insert FFFE"],
+    ["③ 反轉第 7 個 bit", "3. Flip 7th (U/L) bit"],
+    ["IPv6 四大前綴範圍分類（128 bits = 8 組 16 進位）", "IPv6 Prefix Scopes (128 bits = 8 hextets)"],
+    ["DHCP DORA 流程（Client UDP 68 ↔ Server UDP 67）", "DHCP DORA Exchange (Client UDP 68 <-> Server 67)"],
+    ["C → S 廣播", "C->S Bcast"],
+    ["S → C 單/廣", "S->C Uni/Bcast"],
+    ["MAC 位址（48 bits = 12 位十六進位）：前一半廠商、後一半序號", "48-bit MAC: 24-bit Vendor OUI + 24-bit Serial"],
+    ["VTP 模式比較（Cisco 專有 VLAN 同步協定）", "VTP Modes (Cisco VLAN Replication)"],
+    ["NAT 術語矩陣：Local＝轉換前/私網 · Global＝轉換後/公網", "NAT Terms: Local = Pre-XL / Private · Global = Post-XL / Public"],
+    ["IEEE PoE 供電等級：af(15.4W) → at(30W) → bt(60W / 100W)", "IEEE PoE Power: af(15.4W) -> at(30W) -> bt(60/100W)"],
+    ["Port Security 三大 Violation 模式比較（預設為 Shutdown）", "Port Security Violation Modes (default: Shutdown)"],
+    ["AAA 認證雙協定：TACACS+（設備管理）vs RADIUS（網路接入）", "AAA: TACACS+ (Device Admin) vs RADIUS (Net Access)"],
+    ["EtherChannel 協商組合：不可兩邊都處於被動模式！", "EtherChannel Negotiation (both cannot be passive!)"],
+    ["REST API 四大動作：CRUD ↔ HTTP Method 一對一對應", "REST API CRUD <-> HTTP Methods"],
+    ["接終端電腦黃金組合：PortFast（秒通）＋ BPDU Guard（防私接）", "Edge Port Pair: PortFast (Instant Fwd) + BPDU Guard"],
+    ["PVST+（Cisco 專有）：每個 VLAN 各自跑一棵獨立的生成樹", "PVST+ (Cisco): Independent STP Tree per VLAN"],
+    ["RSTP 三大 Link Type（依雙工模式／接終端自動判斷）", "RSTP Link Types (by Duplex / Endpoint)"],
+    ["RSTP 備援雙角色：看清它當「誰」的備胎！", "RSTP Backup Roles: Alternate vs Backup"],
+    ["傳統 802.1D：只有 Root Bridge 主動產生 BPDU，其餘只負責轉發！", "802.1D: Only Root Originates BPDUs; others relay"],
+    ["易混淆對比秒記（直接取自本題考點）", "Side-by-Side Concept Contrast"],
+    ["本題關鍵要點", "Key Items"],
+    ["本題核心答案", "Core Answer"],
+    ["每跳 −1", "-1 / hop"],
+    ["介面設定模式", "Interface Config"],
+    ["全域設定模式（Global Config）", "Global Config"],
+    ["特權模式（Privileged EXEC）", "Privileged EXEC"],
+    ["使用者模式（User EXEC）", "User EXEC"],
+    ["路由協定設定模式", "Router Config"],
+    ["線路設定模式（Console/VTY）", "Line Config"],
+    ["VLAN 設定模式", "VLAN Config"],
+    ["子介面設定模式", "Subinterface Config"],
+    ["延伸 ACL 設定模式", "Extended ACL Config"],
+    ["標準 ACL 設定模式", "Standard ACL Config"],
+    ["DHCP 池設定模式", "DHCP Pool Config"]
+  ];
+
+  function txEn(s) {
+    if (activeLang !== "en" || s == null) return String(s == null ? "" : s);
+    var t = String(s);
+    for (var i = 0; i < EN_PAIRS.length; i++) {
+      var zh = EN_PAIRS[i][0];
+      if (t.indexOf(zh) !== -1) t = t.split(zh).join(EN_PAIRS[i][1]);
+    }
+    return t;
+  }
 
   var LETTERS = ["A", "B", "C", "D", "E", "F"];
   var FONT = "-apple-system,BlinkMacSystemFont,'SF Pro Text','PingFang TC','Noto Sans TC',sans-serif";
@@ -178,8 +361,8 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
     var sfs = opts.sfs || 10.0;
     var maxT = Math.max(6, (w - 14) / (fs * 0.65));
     var maxS = Math.max(6, (w - 12) / (sfs * 0.62));
-    var tTxt = clipSvg(title, opts.maxT || maxT);
-    var sTxt = sub ? clipSvg(sub, opts.maxS || maxS) : "";
+    var tTxt = clipSvg(txEn(title), opts.maxT || maxT);
+    var sTxt = sub ? clipSvg(txEn(sub), opts.maxS || maxS) : "";
     var cy = sTxt ? (y + h / 2 - 4) : (y + h / 2 + 4);
     var fam = opts.mono ? MONO : FONT;
     var out = '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (opts.rx || 10) + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"' + (opts.dash ? ' stroke-dasharray="' + opts.dash + '"' : "") + "/>"
@@ -191,6 +374,8 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
   }
 
   function headerTitle(text, rightTag) {
+    text = txEn(text);
+    rightTag = rightTag ? txEn(rightTag) : "";
     var rightUnits = rightTag ? Math.min(24, visualLen(stripMd(rightTag)) + 2) : 0;
     var leftMax = Math.max(24, 68 - rightUnits * 1.05);
     var out = '<text x="20" y="25" font-family="' + FONT + '" font-size="12.1" font-weight="800" fill="var(--text)">' + esc(clipSvg(text, leftMax)) + "</text>";
@@ -201,6 +386,7 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
   }
 
   function pill(x, y, w, text, tone, mono) {
+    text = txEn(text);
     var fill = "var(--bg-inset)", tCol = "var(--muted)", stroke = "var(--border)";
     if (tone === "accent") { fill = "var(--accent-soft)"; tCol = "var(--accent-text)"; stroke = "var(--accent-border)"; }
     else if (tone === "green") { fill = "var(--green-bg)"; tCol = "var(--green)"; stroke = "var(--green-border)"; }
@@ -219,7 +405,7 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
   }
 
   function footNote(text, y) {
-    return '<text x="320" y="' + (y || 197) + '" text-anchor="middle" font-family="' + FONT + '" font-size="10.3" font-weight="600" fill="var(--muted)">' + esc(clipSvg(text, 72)) + "</text>";
+    return '<text x="320" y="' + (y || 197) + '" text-anchor="middle" font-family="' + FONT + '" font-size="10.3" font-weight="600" fill="var(--muted)">' + esc(clipSvg(txEn(text), 72)) + "</text>";
   }
 
   function optNoteText(n) {
@@ -370,23 +556,26 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
      ===================================================================== */
   function buildCardPlainHTML(c, opts) {
     opts = opts || {};
+    var isEn = activeLang === "en";
     var isCloze = /\[\s*\.{2,}\s*\]/.test(String(c.en_q || ""));
-    var zhQ = stripMd(c.zh_q || "");
-    var ansShort = stripMd(String(c.ans_zh || c.ans_en || "").split(/\r?\n/)[0].trim());
-    var coreSentences = splitSentences(c.core_zh || c.core_en || "", 4);
-    var trapRaw = String(c.trap_zh || "").trim();
+    var qDisp = stripMd(isEn ? (c.en_q || c.zh_q || "") : (c.zh_q || c.en_q || ""));
+    var ansSrc = isEn ? (c.ans_en || c.ans_zh) : (c.ans_zh || c.ans_en);
+    var ansShort = stripMd(String(ansSrc || "").split(/\r?\n/)[0].trim());
+    var coreSrc = isEn ? (c.core_en || c.core_zh || "") : (c.core_zh || c.core_en || "");
+    var coreSentences = splitSentences(coreSrc, 4);
+    var trapRaw = String(isEn ? (c.trap_en || c.trap_zh || "") : (c.trap_zh || c.trap_en || "")).trim();
     var showOpts = opts.showOpts !== false && c.options && c.options.length && c.answer && c.answer.length;
 
     var html = '<div class="cv-plain-box">';
     if (opts.head) {
-      html += '<div class="cv-plain-head">' + mdInline(opts.head) + "</div>";
+      html += '<div class="cv-plain-head">' + mdInline(txEn(opts.head)) + "</div>";
     }
     if (opts.leadHTML) {
       html += '<div class="cv-plain-lead">' + opts.leadHTML + "</div>";
     } else if (isCloze && (c.ans_en || c.ans_zh)) {
       html += '<div class="cv-plain-lead">' + fillClozeBlankHTML(c.en_q, c.ans_en || c.ans_zh) + "</div>";
-    } else if (zhQ) {
-      html += '<div class="cv-plain-lead">' + mdInline(clip(zhQ, 160)) + (ansShort ? (' → <span class="cv-blank-ans">' + esc(clip(ansShort, 44)) + "</span>") : "") + "</div>";
+    } else if (qDisp) {
+      html += '<div class="cv-plain-lead">' + mdInline(clip(qDisp, 160)) + (ansShort ? (' → <span class="cv-blank-ans">' + esc(clip(ansShort, 44)) + "</span>") : "") + "</div>";
     }
     html += "</div>";
 
@@ -406,18 +595,21 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
       for (var k = 0; k < ord.length; k++) {
         var oi = ord[k];
         var isOk = c.answer.indexOf(oi) !== -1;
-        var note = c.opt_notes && c.opt_notes[oi] ? optNoteText(c.opt_notes[oi]) : "";
+        var oObj = c.options[oi];
+        var nObj = c.opt_notes && c.opt_notes[oi];
+        var oStr = isEn ? stripMd((oObj && (oObj.en || oObj.zh)) || oObj || "") : optText(oObj);
+        var nStr = isEn ? stripMd((nObj && (nObj.en || nObj.zh)) || nObj || "") : optNoteText(nObj);
         html += '<div class="cv-opt-row ' + (isOk ? "is-ok" : "is-no") + '">'
           + '<span class="cv-opt-tag">' + LETTERS[k] + " " + (isOk ? "✓" : "✗") + "</span>"
-          + '<span class="cv-opt-txt">' + mdInline(clip(optText(c.options[oi]), 52))
-          + (note ? (' <span class="cv-opt-note">— ' + mdInline(clip(note, 96)) + "</span>") : "")
+          + '<span class="cv-opt-txt">' + mdInline(clip(oStr, 52))
+          + (nStr ? (' <span class="cv-opt-note">— ' + mdInline(clip(nStr, 96)) + "</span>") : "")
           + "</span></div>";
       }
       html += "</div>";
     }
 
-    if (trapRaw && !opts.hideTrap && stripMd(trapRaw) !== stripMd(c.core_zh || "")) {
-      html += '<div class="cv-cli-note"><b>⚡ 易混淆 / 速記：</b>' + mdInline(trapRaw) + "</div>";
+    if (trapRaw && !opts.hideTrap && stripMd(trapRaw) !== stripMd(coreSrc)) {
+      html += '<div class="cv-cli-note"><b>' + L("⚡ 易混淆 / 速記：", "⚡ Exam Tip: ") + "</b>" + mdInline(trapRaw) + "</div>";
     }
     return html;
   }
@@ -464,7 +656,7 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
         svg += box(bx, 40, colW, 34, bTitle, "", t, { hi: true, fs: 11.2 });
         for (var j = 0; j < Math.min(4, items.length); j++) {
           var it = items[j];
-          var txt = stripMd(it.zh || it.en || it);
+          var txt = stripMd(activeLang === "en" ? (it.en || it.zh || it) : (it.zh || it.en || it));
           svg += '<rect x="' + bx + '" y="' + (82 + j * 30) + '" width="' + colW + '" height="25" rx="7" fill="var(--bg-panel)" stroke="var(--border)" stroke-width="1"/>'
             + '<text x="' + (bx + colW / 2) + '" y="' + (98.5 + j * 30) + '" text-anchor="middle" font-family="' + FONT + '" font-size="9.8" font-weight="600" fill="var(--text)">'
             + esc(clipSvg(txt, Math.max(8, (colW - 14) / 5.9))) + "</text>";
@@ -935,13 +1127,13 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
         + box(338, 46, 280, 56, "MAC Address", "48 bits（硬體唯一碼）", hiField === "MAC" ? "green" : "", { hi: hiField === "MAC", fs: 10.8 });
 
       if (is4096) {
-        svgB += '<text x="320" y="124" text-anchor="middle" font-family="' + FONT + '" font-size="10.2" font-weight="800" fill="var(--accent-text)">低 12 bits 被 VLAN ID 佔走 → 前 4 bits 每 +1，數值固定跳 +2¹² = +4096！</text>'
+        svgB += '<text x="320" y="124" text-anchor="middle" font-family="' + FONT + '" font-size="10.2" font-weight="800" fill="var(--accent-text)">' + esc(L("低 12 bits 被 VLAN ID 佔走 → 前 4 bits 每 +1，數值固定跳 +2¹² = +4096！", "Lower 12 bits hold VLAN ID -> each +1 in top 4 bits steps by +2¹² = +4096")) + "</text>"
           + '<line x1="36" y1="154" x2="604" y2="154" stroke="var(--border-strong)" stroke-width="2.5"/>';
         var ticks = [
           { x: 52, lbl: "0", tone: "" },
           { x: 140, lbl: "4096", tone: "green" },
           { x: 228, lbl: "8192", tone: "" },
-          { x: 320, lbl: "32768 預設", tone: "accent" },
+          { x: 320, lbl: L("32768 預設", "32768 Default"), tone: "accent" },
           { x: 422, lbl: "36864", tone: "" },
           { x: 512, lbl: "…", tone: "" },
           { x: 586, lbl: "61440", tone: "amber" }
@@ -966,39 +1158,49 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
 
       var aTitle, aStory, aBullets;
       if (is4096) {
-        aTitle = "🔢 16 格密碼鎖：後 12 格刻了 VLAN 門牌，前 4 格每 +1 就跳 4096";
-        aStory = "Bridge Priority 原本整整有 16 個位元（0–65535），但 PVST+ 把**最低的 12 個位元拿去填 VLAN ID（1–4094）**了！所以你只剩下**最前面 4 個位元**能改——就像里程表被鎖死最後 12 格，前面每轉一格，實際數字一定跳 **`2¹² = 4096`**。";
-        aBullets = [
+        aTitle = L("🔢 16 格密碼鎖：後 12 格刻了 VLAN 門牌，前 4 格每 +1 就跳 4096", "🔢 16-bit Lock: Lower 12 bits hold VLAN ID, top 4 bits step by 4096");
+        aStory = L("Bridge Priority 原本整整有 16 個位元（0–65535），但 PVST+ 把**最低的 12 個位元拿去填 VLAN ID（1–4094）**了！所以你只剩下**最前面 4 個位元**能改——就像里程表被鎖死最後 12 格，前面每轉一格，實際數字一定跳 **`2¹² = 4096`**。", "The priority field is 16 bits total (0–65535), but PVST+ reserves the **lower 12 bits for the VLAN ID (1–4094)**. Only the **top 4 bits** remain configurable—so every increment shifts the value by **`2¹² = 4096`**.");
+        aBullets = activeLang === "en" ? [
+          "Formula: 12 bits reserved for VLAN ID → step size **`2¹² = 4096`**.",
+          "16 valid values (`2⁴ = 16`): `0, 4096, 8192, …, 32768 (default), …, 61440`.",
+          "Setting `spanning-tree vlan 10 priority 4096` gives effective priority **`4096 + 10 = 4106`**."
+        ] : [
           "必記公式：低 12 bits 給 VLAN → 最小調整單位 **`2¹² = 4096`**。",
           "合法值只有 16 個（`2⁴ = 16`）：`0, 4096, 8192, …, 32768（預設）, …, 61440`。",
           "設成 `spanning-tree vlan 10 priority 4096` 後，VLAN 10 的實際 Priority 值會是 **`4096 + 10 = 4106`**。"
         ];
       } else if (is32768) {
-        aTitle = "⚖️ 起跑線設在正中間（32768 = 8 × 4096），往上往下都有空間";
-        aStory = "所有交換器出廠的 Priority 預設都站在中間值 **32768**（`65536 ÷ 2`）。想指定某台當 Root 就調低（例如 24576、4096、0）；加上 PVST+ 的 VLAN ID 後，VLAN 1 會顯示為 **`32769`**（`32768 + 1`）。";
-        aBullets = [
+        aTitle = L("⚖️ 起跑線設在正中間（32768 = 8 × 4096），往上往下都有空間", "⚖️ Midpoint Start (32768 = 8 × 4096): room to lower or raise");
+        aStory = L("所有交換器出廠的 Priority 預設都站在中間值 **32768**（`65536 ÷ 2`）。想指定某台當 Root 就調低（例如 24576、4096、0）；加上 PVST+ 的 VLAN ID 後，VLAN 1 會顯示為 **`32769`**（`32768 + 1`）。", "Switches default to midpoint **32768** (`65536 ÷ 2`). Lower it (e.g., 24576, 4096, 0) to elect a Root Bridge. With PVST+ Extended System ID, VLAN 1 displays as **`32769`** (`32768 + 1`).");
+        aBullets = activeLang === "en" ? [
+          "Default Bridge Priority (without Extended System ID) = **`32768`**.",
+          "PVST+ adds VLAN ID: VLAN 10 → `32768 + 10 = 32778`.",
+          "When all switches tie at 32768, **lowest 48-bit MAC wins**."
+        ] : [
           "預設 Priority（不含 Extended System ID）＝ **`32768`**。",
           "PVST+ 會把 VLAN ID 加進低 12 bits：例如 VLAN 10 → `32768 + 10 = 32778`。",
           "全部都是預設 32768 時，會退而求其次比對 **48-bit MAC 位址（越小越贏）**。"
         ];
       } else if (hiField === "EXT") {
-        aTitle = "🏷️ 中間 12 格是 VLAN 識別標籤（讓每組 VLAN 各自選 Root）";
-        aStory = "因為 Cisco 跑 **PVST+**，每個 VLAN 都有自己獨立的生成樹。12-bit Extended System ID 就是專門塞入 VLAN 編號（`2¹² = 4096`，扣除保留值剛好容納 VLAN 1–4094）。";
-        aBullets = [
-          "總長 64 bits ＝ Priority (**4 bits**) + Extended System ID (**12 bits**) + MAC (**48 bits**)。",
-          "VLAN 1 的有效 Priority＝`32768 + 1 = 32769`。"
-        ];
+        aTitle = L("🏷️ 中間 12 格是 VLAN 識別標籤（讓每組 VLAN 各自選 Root）", "🏷️ Middle 12 bits store the VLAN ID (per-VLAN root election)");
+        aStory = L("因為 Cisco 跑 **PVST+**，每個 VLAN 都有自己獨立的生成樹。12-bit Extended System ID 就是專門塞入 VLAN 編號（`2¹² = 4096`，扣除保留值剛好容納 VLAN 1–4094）。", "Cisco **PVST+** runs one STP tree per VLAN. The 12-bit Extended System ID carries the VLAN number (`2¹² = 4096` covers VLANs 1–4094).");
+        aBullets = activeLang === "en"
+          ? ["64-bit Bridge ID = Priority (**4 bits**) + Extended System ID (**12 bits**) + MAC (**48 bits**).", "VLAN 1 effective priority = `32768 + 1 = 32769`."]
+          : ["總長 64 bits ＝ Priority (**4 bits**) + Extended System ID (**12 bits**) + MAC (**48 bits**)。", "VLAN 1 的有效 Priority＝`32768 + 1 = 32769`。"];
       } else if (hiField === "MAC") {
-        aTitle = "🪪 最後 48 格是出廠身分證：大家都沒改 Priority 時靠它分勝負";
-        aStory = "所有新買來的交換器預設 Priority 都是 32768，所以開箱即插時，最後決定誰當 Root Bridge 的就是 **48-bit MAC 位址最小**的那一台（老機器 MAC 通常比較小）。";
-        aBullets = [
-          "48 bits = 6 bytes（12 位十六進位），位於 Bridge ID 最低段。",
-          "Priority 完全相同時，**MAC 越小越容易變成 Root Bridge**。"
-        ];
+        aTitle = L("🪪 最後 48 格是出廠身分證：大家都沒改 Priority 時靠它分勝負", "🪪 Final 48 bits: hardware tie-breaker when priorities match");
+        aStory = L("所有新買來的交換器預設 Priority 都是 32768，所以開箱即插時，最後決定誰當 Root Bridge 的就是 **48-bit MAC 位址最小**的那一台（老機器 MAC 通常比較小）。", "Out of the box all switches share priority 32768, so the **lowest 48-bit MAC address** breaks the tie and wins Root Bridge.");
+        aBullets = activeLang === "en"
+          ? ["48 bits = 6 bytes (12 hex digits) at the end of the Bridge ID.", "When priorities tie, **lowest MAC wins**."]
+          : ["48 bits = 6 bytes（12 位十六進位），位於 Bridge ID 最低段。", "Priority 完全相同時，**MAC 越小越容易變成 Root Bridge**。"];
       } else {
-        aTitle = "🧱 Bridge ID 由三塊拼起來：4 + 12 + 48 = 64 bits";
-        aStory = "把 64-bit Bridge ID 想成一張「競選編號卡」：最左 **4-bit Priority** 是你手動喊的排名（越小越贏），中間 **12-bit Extended System ID** 寫著是哪個 VLAN，最右 **48-bit MAC** 是終極平手決勝卡！";
-        aBullets = [
+        aTitle = L("🧱 Bridge ID 由三塊拼起來：4 + 12 + 48 = 64 bits", "🧱 Bridge ID = 4 + 12 + 48 = 64 bits");
+        aStory = L("把 64-bit Bridge ID 想成一張「競選編號卡」：最左 **4-bit Priority** 是你手動喊的排名（越小越贏），中間 **12-bit Extended System ID** 寫著是哪個 VLAN，最右 **48-bit MAC** 是終極平手決勝卡！", "Think of the 64-bit Bridge ID as a 3-part badge: **4-bit Priority** (configurable, lowest wins), **12-bit Extended System ID** (VLAN ID), and **48-bit MAC** (tie-breaker).");
+        aBullets = activeLang === "en" ? [
+          "**Bridge Priority (4 bits)**: default `32768`, multiples of `4096`.",
+          "**Extended System ID (12 bits)**: stores VLAN ID (1–4094).",
+          "**MAC Address (48 bits)**: final tie-breaker."
+        ] : [
           "**Bridge Priority（4 bits）**：預設 `32768`，必須為 `4096` 的倍數。",
           "**Extended System ID（12 bits）**：存放 VLAN ID（1–4094）。",
           "**MAC Address（48 bits）**：Priority 相同時比較大小。"
@@ -1043,7 +1245,7 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
         var ry = 46 + r * 32;
         svgC += '<text x="108" y="' + (ry + 16) + '" text-anchor="end" font-family="' + MONO + '" font-size="11" font-weight="' + (row.match ? "800" : "600") + '" fill="' + (row.match ? "var(--green)" : "var(--text)") + '">' + esc(row.sp) + "</text>"
           + '<rect x="120" y="' + ry + '" width="' + row.w + '" height="22" rx="7" fill="' + (row.match ? "var(--green-bg)" : "var(--bg-panel)") + '" stroke="' + (row.match ? "var(--green-solid)" : "var(--border-strong)") + '" stroke-width="' + (row.match ? "2" : "1") + '"/>'
-          + '<text x="' + (120 + row.w + 10) + '" y="' + (ry + 15.5) + '" font-family="' + MONO + '" font-size="11" font-weight="800" fill="' + (row.match ? "var(--green)" : "var(--muted)") + '">' + esc(row.cost + (row.match ? "  ★ 本題" : "")) + "</text>";
+          + '<text x="' + (120 + row.w + 10) + '" y="' + (ry + 15.5) + '" font-family="' + MONO + '" font-size="11" font-weight="800" fill="' + (row.match ? "var(--green)" : "var(--muted)") + '">' + esc(row.cost + (row.match ? L("  ★ 本題", "  ★ FOCUS") : "")) + "</text>";
       }
       svgC += footNote(isRstpCost ? "RSTP 必背：10M=2M｜100M=200k｜1G=20k｜10G=2k（剛好都是 2 乘 10 的次方！）" : "802.1D 必背：10M=100｜100M=19｜1G=4｜10G=2", 193) + "</svg>";
 
@@ -1141,33 +1343,41 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
             { name: "Learning", bpdu: "收 / 送", mac: "✓", fwd: "✗", note: "過渡 15s" },
             { name: "Forwarding", bpdu: "收 / 送", mac: "✓", fwd: "✓", note: "穩定轉發" }
           ];
-      var svgSt = svgOpen("STP 連接埠狀態能力矩陣", 214)
-        + headerTitle((isRstpSt ? "RSTP (802.1w) 三大狀態" : "傳統 STP (802.1D) 四大狀態") + "能力對照", hiState ? ("本題：" + hiState) : "Timers: 2/15/20s")
-        + '<text x="90" y="52" text-anchor="middle" font-family="' + FONT + '" font-size="9.6" font-weight="700" fill="var(--muted)">狀態</text>'
-        + '<text x="232" y="52" text-anchor="middle" font-family="' + FONT + '" font-size="9.6" font-weight="700" fill="var(--muted)">BPDU</text>'
-        + '<text x="348" y="52" text-anchor="middle" font-family="' + FONT + '" font-size="9.6" font-weight="700" fill="var(--muted)">學 MAC</text>'
-        + '<text x="438" y="52" text-anchor="middle" font-family="' + FONT + '" font-size="9.6" font-weight="700" fill="var(--muted)">轉發資料</text>'
-        + '<text x="550" y="52" text-anchor="middle" font-family="' + FONT + '" font-size="9.6" font-weight="700" fill="var(--muted)">備註</text>';
+      var svgSt = svgOpen(L("STP 連接埠狀態能力矩陣", "STP Port States Matrix"), 214)
+        + headerTitle((isRstpSt ? L("RSTP (802.1w) 三大狀態", "RSTP (802.1w) 3 States") : L("傳統 STP (802.1D) 四大狀態", "Classic STP (802.1D) 4 States")) + L("能力對照", " Matrix"), hiState ? (L("本題：", "Focus: ") + hiState) : "Timers: 2/15/20s")
+        + '<text x="90" y="52" text-anchor="middle" font-family="' + FONT + '" font-size="10" font-weight="700" fill="var(--muted)">' + esc(L("狀態", "State")) + "</text>"
+        + '<text x="232" y="52" text-anchor="middle" font-family="' + FONT + '" font-size="10" font-weight="700" fill="var(--muted)">BPDU</text>'
+        + '<text x="348" y="52" text-anchor="middle" font-family="' + FONT + '" font-size="10" font-weight="700" fill="var(--muted)">' + esc(L("學 MAC", "Learn MAC")) + "</text>"
+        + '<text x="438" y="52" text-anchor="middle" font-family="' + FONT + '" font-size="10" font-weight="700" fill="var(--muted)">' + esc(L("轉發資料", "Forward")) + "</text>"
+        + '<text x="550" y="52" text-anchor="middle" font-family="' + FONT + '" font-size="10" font-weight="700" fill="var(--muted)">' + esc(L("備註", "Notes")) + "</text>";
       for (var sr = 0; sr < stateRows.length; sr++) {
         var srow = stateRows[sr];
         var sy = 62 + sr * 31;
         var isHi = srow.name === hiState || (hiState === "Forwarding" && /designated|root/.test(q) && srow.name === "Forwarding");
         svgSt += '<rect x="20" y="' + sy + '" width="600" height="25" rx="7" fill="' + (isHi ? "var(--green-bg)" : "var(--bg-panel)") + '" stroke="' + (isHi ? "var(--green-solid)" : "var(--border)") + '" stroke-width="' + (isHi ? "1.9" : "1") + '"/>'
-          + '<text x="90" y="' + (sy + 16.5) + '" text-anchor="middle" font-family="' + MONO + '" font-size="10.2" font-weight="800" fill="' + (isHi ? "var(--green)" : "var(--text)") + '">' + esc(srow.name + (isHi ? " ★" : "")) + "</text>"
-          + '<text x="232" y="' + (sy + 16.5) + '" text-anchor="middle" font-family="' + FONT + '" font-size="9.8" font-weight="600" fill="var(--text)">' + esc(srow.bpdu) + "</text>"
-          + '<text x="348" y="' + (sy + 16.5) + '" text-anchor="middle" font-family="' + FONT + '" font-size="10.5" font-weight="800" fill="' + (srow.mac === "✓" ? "var(--green)" : "var(--red)") + '">' + srow.mac + "</text>"
-          + '<text x="438" y="' + (sy + 16.5) + '" text-anchor="middle" font-family="' + FONT + '" font-size="10.5" font-weight="800" fill="' + (srow.fwd === "✓" ? "var(--green)" : "var(--red)") + '">' + srow.fwd + "</text>"
-          + '<text x="550" y="' + (sy + 16.5) + '" text-anchor="middle" font-family="' + FONT + '" font-size="9.3" fill="var(--muted)">' + esc(srow.note) + "</text>";
+          + '<text x="90" y="' + (sy + 16.5) + '" text-anchor="middle" font-family="' + MONO + '" font-size="10.4" font-weight="800" fill="' + (isHi ? "var(--green)" : "var(--text)") + '">' + esc(srow.name + (isHi ? " ★" : "")) + "</text>"
+          + '<text x="232" y="' + (sy + 16.5) + '" text-anchor="middle" font-family="' + FONT + '" font-size="10" font-weight="600" fill="var(--text)">' + esc(txEn(srow.bpdu)) + "</text>"
+          + '<text x="348" y="' + (sy + 16.5) + '" text-anchor="middle" font-family="' + FONT + '" font-size="10.8" font-weight="800" fill="' + (srow.mac === "✓" ? "var(--green)" : "var(--red)") + '">' + srow.mac + "</text>"
+          + '<text x="438" y="' + (sy + 16.5) + '" text-anchor="middle" font-family="' + FONT + '" font-size="10.8" font-weight="800" fill="' + (srow.fwd === "✓" ? "var(--green)" : "var(--red)") + '">' + srow.fwd + "</text>"
+          + '<text x="550" y="' + (sy + 16.5) + '" text-anchor="middle" font-family="' + FONT + '" font-size="9.6" fill="var(--muted)">' + esc(txEn(srow.note)) + "</text>";
       }
       svgSt += footNote(isRstpSt ? "RSTP 把 Disabled + Blocking + Listening 合併為 Discarding（收斂秒級）" : "預設 STP 計時器：Hello 2s · Forward Delay 15s (LIS+LRN=30s) · Max Age 20s", 198) + "</svg>";
 
-      var stTip = {
+      var stTipZh = {
         Blocking: "Blocking 就像「拉下鐵門但留對講機」：不轉發資料、不學 MAC，但會**持續聽 BPDU** 隨時準備在斷線時救場！",
         Listening: "Listening 是「只聽哨聲不抄名單」：會收發 BPDU 確認拓撲穩了沒，但**還不學 MAC 也不轉發資料**（15 秒）。",
         Learning: "Learning 是「先偷偷背名單還不開閘」：開始學習來源 MAC 寫入表內，但**仍然不轉發資料訊框**（15 秒）。",
         Forwarding: "Forwarding 是「綠燈全開」：收發 BPDU、學 MAC、轉發資料樣樣來（Root Port 與 Designated Port 的穩定狀態）。",
         Discarding: "RSTP 的 Discarding 一次包辦舊版 Disabled + Blocking + Listening，不學 MAC 也不轉發資料。"
       }[hiState] || "口訣記法：Blocking 只聽 BPDU；Listening 收發 BPDU；Learning 加學 MAC；Forwarding 才真正轉發！";
+      var stTipEn = {
+        Blocking: "Blocking is like a closed gate with an intercom on: no traffic forwarding and no MAC learning, yet it **keeps receiving BPDUs** to detect failures.",
+        Listening: "Listening checks topology stability (sends/receives BPDUs) for 15s, **without learning MACs or forwarding frames**.",
+        Learning: "Learning populates the MAC address table for 15s, **still without forwarding data frames**.",
+        Forwarding: "Forwarding is fully open: sends/receives BPDUs, learns MACs, and forwards frames (steady state for RP and DP).",
+        Discarding: "RSTP Discarding merges legacy Disabled + Blocking + Listening: no MAC learning and no forwarding."
+      }[hiState] || "Memory rule: Blocking listens only; Listening Rx/Tx BPDUs; Learning adds MACs; Forwarding passes traffic.";
+      var stTip = L(stTipZh, stTipEn);
 
       return {
         id: "STP_PORT_STATES",
@@ -2012,37 +2222,43 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
     for (var i = 0; i < ord.length; i++) {
       var oi = ord[i];
       if (c.answer.indexOf(oi) !== -1) {
-        ansItems.push({
-          letter: LETTERS[i],
-          text: optText(c.options[oi]),
-          note: c.opt_notes && c.opt_notes[oi] ? optNoteText(c.opt_notes[oi]) : ""
-        });
+        var oObj = c.options[oi];
+        var nObj = c.opt_notes && c.opt_notes[oi];
+        var oTxt = activeLang === "en"
+          ? stripMd((oObj && (oObj.en || oObj.zh)) || oObj || "")
+          : optText(oObj);
+        var nTxt = activeLang === "en"
+          ? stripMd((nObj && (nObj.en || nObj.zh)) || nObj || "")
+          : optNoteText(nObj);
+        ansItems.push({ letter: LETTERS[i], text: oTxt, note: nTxt });
       }
     }
     if (!ansItems.length) return null;
 
-    var trapRaw = String(c.trap_zh || "").trim();
-    var coreRaw = stripMd(c.core_zh || "");
+    var trapRaw = activeLang === "en"
+      ? String(c.trap_en || c.trap_zh || "").trim()
+      : String(c.trap_zh || c.trap_en || "").trim();
+    var coreRaw = stripMd(activeLang === "en" ? (c.core_en || "") : (c.core_zh || ""));
     var showTrap = Boolean(trapRaw && stripMd(trapRaw) !== coreRaw);
     var visualHTML = '<div class="cv-html-vis">'
-      + (c.topic ? ('<div class="cv-hv-head">🎯 核心考點：' + mdInline(stripMd(c.topic)) + "</div>") : "")
+      + (c.topic ? ('<div class="cv-hv-head">' + L("🎯 核心考點：", "🎯 Focus: ") + mdInline(stripMd(c.topic)) + "</div>") : "")
       + ansItems.map(function (a) {
           var cleanReason = a.note ? a.note.replace(/^(正確|Correct)\s*[—\-:：]?\s*/i, "") : "";
           return '<div class="cv-hv-win">'
-            + '<div class="cv-hv-win-top"><span class="cv-hv-badge">✓ 正解 ' + esc(a.letter) + "</span><span class=\"cv-hv-win-txt\">" + mdInline(a.text) + "</span></div>"
+            + '<div class="cv-hv-win-top"><span class="cv-hv-badge">' + L("✓ 正解 ", "✓ Correct ") + esc(a.letter) + "</span><span class=\"cv-hv-win-txt\">" + mdInline(a.text) + "</span></div>"
             + (cleanReason ? ('<div class="cv-hv-win-why">' + mdInline(cleanReason) + "</div>") : "")
             + "</div>";
         }).join("")
-      + (showTrap ? ('<div class="cv-hv-trap"><b>⚡ 秒殺關鍵：</b>' + mdInline(trapRaw) + "</div>") : "")
+      + (showTrap ? ('<div class="cv-hv-trap"><b>' + L("⚡ 秒殺關鍵：", "⚡ Key Takeaway: ") + "</b>" + mdInline(trapRaw) + "</div>") : "")
       + "</div>";
 
     return {
       id: "MCQ_CONTRAST",
-      badge: "本題秒殺摘要 · " + ansItems.map(function (x) { return x.letter; }).join("+"),
+      badge: L("本題秒殺摘要 · ", "Key Takeaway · ") + ansItems.map(function (x) { return x.letter; }).join("+"),
       isHtmlVisual: true,
       singlePane: true,
       visualHTML: visualHTML,
-      tab2Label: "💡 白話精講",
+      tab2Label: L("💡 白話精講", "💡 Plain Breakdown"),
       tab2HTML: visualHTML,
       hideLinkBox: true
     };
@@ -2113,12 +2329,13 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
 
   function buildClozeConceptMap(c, optOrder) {
     var isCloze = /\[\s*\.{2,}\s*\]/.test(String(c.en_q || ""));
-    var ansTxt = stripMd(String(c.ans_zh || c.ans_en || resolveAnswerSummary(c, optOrder) || "見右側正解").split(/\r?\n/)[0]);
-    var qShort = stripMd(c.zh_q || c.en_q || c.topic || "本題考點");
-    var trapRaw = String(c.trap_zh || "").trim();
-    var coreClean = stripMd(c.core_zh || "");
-    var showTrap = Boolean(trapRaw && stripMd(trapRaw) !== coreClean);
-    var bullets = splitSentences(c.core_zh || c.core_en || "", 3);
+    var ansSrc = activeLang === "en" ? (c.ans_en || c.ans_zh) : (c.ans_zh || c.ans_en);
+    var ansTxt = stripMd(String(ansSrc || resolveAnswerSummary(c, optOrder) || L("見右側正解", "See answer")).split(/\r?\n/)[0]);
+    var qShort = stripMd(activeLang === "en" ? (c.en_q || c.zh_q || c.topic || "Focus") : (c.zh_q || c.en_q || c.topic || "本題考點"));
+    var trapRaw = activeLang === "en" ? String(c.trap_en || c.trap_zh || "").trim() : String(c.trap_zh || c.trap_en || "").trim();
+    var coreSrc = activeLang === "en" ? (c.core_en || c.core_zh || "") : (c.core_zh || c.core_en || "");
+    var showTrap = Boolean(trapRaw && stripMd(trapRaw) !== stripMd(coreSrc));
+    var bullets = splitSentences(coreSrc, 3);
 
     var flowHTML = isCloze && (c.ans_en || c.ans_zh)
       ? '<div class="cv-hv-flow">' + fillClozeBlankHTML(c.en_q, c.ans_en || c.ans_zh) + "</div>"
@@ -2127,19 +2344,495 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
     var visualHTML = '<div class="cv-html-vis">'
       + flowHTML
       + (bullets.length ? ('<ul class="cv-takeaways cv-hv-ul">' + bullets.map(function (b) { return "<li>" + mdInline(b) + "</li>"; }).join("") + "</ul>") : "")
-      + (showTrap ? ('<div class="cv-hv-trap"><b>⚡ 考場避坑：</b>' + mdInline(trapRaw) + "</div>") : "")
+      + (showTrap ? ('<div class="cv-hv-trap"><b>' + L("⚡ 考場避坑：", "⚡ Exam Tip: ") + "</b>" + mdInline(trapRaw) + "</div>") : "")
       + "</div>";
 
     return {
       id: "CLOZE_CONCEPT_MAP",
-      badge: "本題專屬精解",
+      badge: L("本題專屬精解", "Focused Concept Card"),
       isHtmlVisual: true,
       singlePane: true,
       visualHTML: visualHTML,
-      tab2Label: "💡 白話精講",
+      tab2Label: L("💡 白話精講", "💡 Plain Breakdown"),
       tab2HTML: visualHTML,
       hideLinkBox: true
     };
+  }
+
+  /* =====================================================================
+     7B. Surgical Bilingual Visualizers for Exam Bank (考古題)
+         (Added ONLY where a real diagram genuinely aids understanding!)
+     ===================================================================== */
+  function tryExamRichVisuals(c, ctx) {
+    var qStem = ctx.enQ.toLowerCase();
+    var topicL = ctx.topicL;
+    var qt = qStem + " " + topicL;
+    var coreL = ctx.coreL;
+    var ansStr = "";
+    if (c.options && c.options.length && c.answer && c.answer.length) {
+      ansStr = c.answer.map(function (oi) { return optText(c.options[oi]); }).join(" ").toLowerCase();
+    } else if (c.ans_en) ansStr = String(c.ans_en).toLowerCase();
+
+    // 1) Live STP Root Bridge Election (e.g. Q326, Q324)
+    var swMatches = [];
+    var swRe = /\b(SW\d+|S\d+|Switch\s*\d+)\s*[=:]\s*(\d{1,5})\s+([0-9a-fA-F.:-]{12,17})/g;
+    var sm;
+    while ((sm = swRe.exec(ctx.enQ)) !== null) {
+      swMatches.push({ name: sm[1].replace(/\s+/, ""), pri: Number(sm[2]), mac: sm[3].toLowerCase() });
+      if (swMatches.length >= 4) break;
+    }
+    if (swMatches.length >= 2 && /\b(root|stp|spanning|bridge)\b/.test(qt)) {
+      var sorted = swMatches.slice().sort(function (a, b) {
+        if (a.pri !== b.pri) return a.pri - b.pri;
+        return a.mac < b.mac ? -1 : 1;
+      });
+      var winner = sorted[0];
+      var gap = 12;
+      var bw = Math.floor((600 - gap * (sorted.length - 1)) / sorted.length);
+      var svgRE = svgOpen(L("STP 根橋即時選舉對比圖", "Live STP Root Bridge Election"), 208)
+        + headerTitle(L("STP Root Bridge 即時選舉（Priority 最小 → MAC 最小勝出）", "STP Root Election (Lowest Priority -> Lowest MAC)"), "Winner: " + winner.name);
+      for (var ri = 0; ri < sorted.length; ri++) {
+        var sw = sorted[ri];
+        var isWin = sw.name === winner.name;
+        var rx = 20 + ri * (bw + gap);
+        svgRE += box(rx, isWin ? 46 : 60, bw, isWin ? 92 : 78, (isWin ? "👑 " : "") + sw.name, "Pri " + sw.pri, isWin ? "green" : "", { hi: isWin, fs: 13 })
+          + pill(rx, 146, bw, sw.mac, isWin ? "green" : "accent", true);
+      }
+      svgRE += footNote(L("先比 Priority（最小勝）；同分才比 MAC 位址（最小勝）", "Compare lowest Priority first; tie-break by lowest MAC address"), 192) + "</svg>";
+      return {
+        id: "STP_ROOT_LIVE_ELECTION",
+        badge: L("STP 即時選舉 · ", "STP Election · ") + winner.name,
+        tab2Label: L("💡 白話精講", "💡 Plain Breakdown"),
+        svg: svgRE,
+        tab2HTML: buildCardPlainHTML(c, { head: L("👑 " + winner.name + " 以最低 Bridge ID 當選 Root Bridge", "👑 " + winner.name + " wins Root Bridge with lowest Bridge ID") }),
+        hideLinkBox: true
+      };
+    }
+
+    // 2) FHRP Virtual Gateway & MAC (Q436, Q501)
+    if (/\b(hsrp|vrrp|glbp|fhrp)\b/.test(qt) && !/\bstand for\b/.test(qStem)) {
+      var hiF = /vrrp/.test(qt) ? "VRRP" : (/glbp/.test(qt) ? "GLBP" : (/hsrp/.test(qt) ? "HSRP" : ""));
+      var svgFH = svgOpen(L("FHRP 虛擬閘道備援架構圖", "FHRP Virtual Gateway Redundancy"), 212)
+        + headerTitle(L("FHRP 第一跳備援：雙路由器共用 1 組 Virtual IP / Virtual MAC", "FHRP: Two Routers Share One Virtual IP / MAC"), hiF || "HSRP/VRRP/GLBP")
+        + box(22, 48, 152, 54, L("Active / Master", "Active / Master"), L("平常負責轉發流量", "Forwards traffic"), "green", { hi: true })
+        + box(22, 114, 152, 54, L("Standby / Backup", "Standby / Backup"), L("斷線秒速接手", "Takes over on fail"), "accent")
+        + arrow(174, 75, 224, 98, "var(--green-solid)", "cvArrGreen")
+        + arrow(174, 141, 224, 116, "var(--accent)", "cvArrBlue", true)
+        + '<rect x="226" y="46" width="392" height="124" rx="10" fill="var(--purple-bg)" stroke="var(--purple)" stroke-width="1.6"/>'
+        + '<text x="422" y="68" text-anchor="middle" font-family="' + FONT + '" font-size="11.6" font-weight="800" fill="var(--purple)">' + esc(L("Virtual MAC 必背公式", "Virtual MAC Formats")) + "</text>"
+        + pill(238, 80, 368, "HSRP v1: 0000.0C07.ACxx  (v2: 0000.0C9F.Fxxx)", hiF === "HSRP" ? "green" : "accent", true)
+        + pill(238, 109, 368, "VRRP: 0000.5E00.01xx   (RFC · Pri 100)", hiF === "VRRP" ? "green" : "purple", true)
+        + pill(238, 138, 368, "GLBP: 0007.B400.xx0y   (Load Balancing)", hiF === "GLBP" ? "green" : "amber", true)
+        + footNote(L("xx = 群組編號（16 進位兩碼），例如 VRRP Group 1 → 0000.5E00.0101", "xx = Group ID in hex (e.g., VRRP Group 1 -> 0000.5E00.0101)"), 194) + "</svg>";
+      return {
+        id: "FHRP_VIRTUAL_GW",
+        badge: "FHRP · " + (hiF || L("虛擬閘道備援", "Gateway Redundancy")),
+        tab2Label: L("💡 白話比喻", "💡 Intuition"),
+        svg: svgFH,
+        tab2HTML: makeAnalogyHTML(
+          L("🛟 雙櫃台共用同一個總機號碼（Virtual IP + Virtual MAC）", "🛟 Two desks share one virtual hotline (VIP + VMAC)"),
+          L("終端電腦只需填寫固定的虛擬閘道；主路由器故障時，備援直接頂上同一個 Virtual IP 和 Virtual MAC，使用者幾乎完全無感！", "End hosts point to one static virtual IP; if the active router fails, standby takes over the same VIP and VMAC seamlessly."),
+          splitSentences(activeLang === "en" ? (c.core_en || "") : (c.core_zh || ""), 3)
+        ),
+        hideLinkBox: true
+      };
+    }
+
+    // 3) Campus 3-Tier / 2-Tier / Spine-Leaf Architecture (Q171)
+    if (/\b(three-tier|two-tier|collapsed core|spine-and-leaf|spine and leaf|access layer|distribution layer|core layer)\b/.test(qt)
+        && /\b(path|traffic|workstation|tier|spine|leaf|connect|expand|add|layer)\b/.test(qt)) {
+      var isSL = /spine|leaf/.test(qt);
+      var svgAR;
+      if (isSL) {
+        svgAR = svgOpen(L("Spine-and-Leaf 資料中心架構", "Spine-and-Leaf Topology"), 208)
+          + headerTitle(L("Spine-and-Leaf：每台 Leaf 直連所有 Spine（等距 ECMP 跳數固定）", "Spine-and-Leaf: Every Leaf connects to every Spine"), "Data Center")
+          + box(150, 44, 130, 38, "Spine 1", "", "purple", { hi: true })
+          + box(360, 44, 130, 38, "Spine 2", "", "purple", { hi: true })
+          + arrow(195, 82, 130, 124, "var(--accent)", "cvArrBlue")
+          + arrow(215, 82, 320, 124, "var(--accent)", "cvArrBlue")
+          + arrow(235, 82, 510, 124, "var(--accent)", "cvArrBlue")
+          + arrow(405, 82, 130, 124, "var(--green-solid)", "cvArrGreen")
+          + arrow(425, 82, 320, 124, "var(--green-solid)", "cvArrGreen")
+          + arrow(445, 82, 510, 124, "var(--green-solid)", "cvArrGreen")
+          + box(65, 126, 130, 40, "Leaf 1", L("接伺服器/終端", "Servers"), "green")
+          + box(255, 126, 130, 40, "Leaf 2", L("接伺服器/終端", "Servers"), "green")
+          + box(445, 126, 130, 40, "Leaf 3", L("接伺服器/終端", "Servers"), "green")
+          + footNote(L("鐵律：Leaf 互不直連、Spine 互不直連｜擴埠加 Leaf，擴頻寬加 Spine", "Rule: No Leaf-to-Leaf or Spine-to-Spine links; add Leaf for ports, Spine for BW"), 190) + "</svg>";
+      } else {
+        svgAR = svgOpen(L("三層式園區網路流量路徑", "Three-Tier Campus Traffic Path"), 208)
+          + headerTitle(L("Cisco 三層園區架構：跨區塊流量對稱走 U 型路徑", "Cisco 3-Tier Campus: Symmetric Traffic Path"), "A -> D -> C -> D -> A")
+          + box(22, 118, 102, 46, "Access A", L("終端接入", "PC / AP"), "green", { hi: true })
+          + arrow(73, 118, 148, 86, "var(--green-solid)", "cvArrGreen")
+          + box(126, 56, 118, 44, "Dist A", L("路由/策略", "Policy/L3"), "accent")
+          + arrow(244, 78, 266, 78, "var(--accent)", "cvArrBlue")
+          + box(268, 44, 104, 68, "Core", L("高速骨幹", "Fast Backbone"), "purple", { hi: true })
+          + arrow(372, 78, 394, 78, "var(--accent)", "cvArrBlue")
+          + box(396, 56, 118, 44, "Dist B", L("路由/策略", "Policy/L3"), "accent")
+          + arrow(492, 86, 567, 118, "var(--green-solid)", "cvArrGreen")
+          + box(516, 118, 102, 46, "Access B", L("終端接入", "PC / AP"), "green", { hi: true })
+          + footNote(L("跨 Access 區塊路徑：Access → Distribution → Core → Distribution → Access", "Path across blocks: Access -> Distribution -> Core -> Distribution -> Access"), 190) + "</svg>";
+      }
+      return {
+        id: "ARCH_TOPOLOGY",
+        badge: isSL ? "Spine-and-Leaf" : L("園區架構 · 三層模型", "3-Tier Campus"),
+        tab2Label: L("💡 白話精講", "💡 Plain Breakdown"),
+        svg: svgAR,
+        tab2HTML: buildCardPlainHTML(c, { head: isSL ? L("🧱 Spine-and-Leaf 拓撲鐵律", "🧱 Spine-and-Leaf Rules") : L("🏢 三層式架構流量路徑", "🏢 3-Tier Traffic Path") }),
+        hideLinkBox: true
+      };
+    }
+
+    // 4) DTP Negotiation Matrix (Q247)
+    if (/\bdtp\b|dynamic (?:desirable|auto)|switchport mode dynamic/.test(qt + " " + ansStr)) {
+      var hiD = /desirable/.test(qt + " " + ansStr) ? "DES" : (/dynamic auto|passively/.test(qt + " " + ansStr) ? "AUTO" : "");
+      var svgDT = svgOpen(L("DTP 協商結果矩陣", "DTP Negotiation Matrix"), 206)
+        + headerTitle(L("DTP 協商：至少一邊主動才成 Trunk", "DTP: One Active Side Forms Trunk"), "Trunk vs Access")
+        + box(22, 48, 286, 56, "Dynamic Desirable + Auto", L("✓ 成功協商為 Trunk", "✓ Forms Trunk"), hiD === "DES" ? "green" : "accent", { hi: hiD === "DES" })
+        + box(332, 48, 286, 56, "Trunk (On) + Auto / Desirable", L("✓ 成功協商為 Trunk", "✓ Forms Trunk"), "green", { hi: /trunk/.test(ansStr) })
+        + box(22, 114, 286, 56, "Dynamic Auto + Auto", L("✗ 維持 Access（兩邊都等）", "✗ Stays Access (both wait)"), hiD === "AUTO" ? "amber" : "red", { hi: hiD === "AUTO" })
+        + box(332, 114, 286, 56, "switchport nonegotiate", L("關閉 DTP（最佳安全實踐）", "Disables DTP (Best Practice)"), "")
+        + footNote(L("口訣：Auto＝被動等待（Passive）；Desirable＝主動敲門（Active）", "Tip: Auto = Passive waiter; Desirable = Active initiator"), 190) + "</svg>";
+      return {
+        id: "DTP_NEGOTIATION",
+        badge: L("DTP · 協商矩陣", "DTP Negotiation"),
+        tab2Label: L("💡 白話精講", "💡 Plain Breakdown"),
+        svg: svgDT,
+        tab2HTML: buildCardPlainHTML(c, { head: L("🤝 DTP 被動 Auto vs 主動 Desirable", "🤝 DTP Auto vs Desirable") }),
+        hideLinkBox: true
+      };
+    }
+
+    // 5) NAT / PAT Troubleshooting Pipeline (Q580, Q601)
+    if (/\b(nat|pat)\b/.test(qt) && /\b(inside|outside|overload|acl|pool|nat_inside|missing|translate)\b/.test(qt + " " + coreL) && !/\b(inside local|inside global|outside local|outside global)\b/.test(qStem)) {
+      var hiNat = /acl|nat_inside|permit|200|range/.test(qt + " " + coreL) ? "ACL" : (/inside|outside/.test(qt + " " + ansStr) ? "IF" : "PAT");
+      var svgNP = svgOpen(L("NAT/PAT 排錯檢查管線", "NAT/PAT Troubleshooting Pipeline"), 206)
+        + headerTitle(L("NAT / PAT 流量轉譯四關檢查（亮綠框＝本題故障點！）", "NAT/PAT 4-Check Pipeline (Green = Tested Step)"), c.badge || "")
+        + box(18, 60, 132, 72, "① LAN 介面", "ip nat inside", hiNat === "IF" ? "green" : "accent", { hi: hiNat === "IF" })
+        + arrow(150, 96, 174, 96, "var(--accent)", "cvArrBlue")
+        + box(176, 60, 138, 72, "② NAT ACL", "permit <subnet>", hiNat === "ACL" ? "green" : "purple", { hi: hiNat === "ACL" })
+        + arrow(314, 96, 338, 96, "var(--accent)", "cvArrBlue")
+        + box(340, 60, 138, 72, "③ Pool / PAT", "overload (Port)", hiNat === "PAT" ? "green" : "amber", { hi: hiNat === "PAT" })
+        + arrow(478, 96, 502, 96, "var(--green-solid)", "cvArrGreen")
+        + box(504, 60, 118, 72, "④ WAN 介面", "ip nat outside", hiNat === "IF" ? "green" : "accent", { hi: hiNat === "IF" })
+        + footNote(hiNat === "ACL" ? L("某 VLAN 上不了網、另一 VLAN 正常 → 優先檢查 NAT ACL 是否漏寫 permit！", "One VLAN works & another fails -> check if NAT ACL is missing permit!") : L("NAT 必備：inside/outside 介面標記 + ACL 允許 + 轉譯規則（overload）", "Required: inside/outside interfaces + ACL match + PAT overload"), 176) + "</svg>";
+      return {
+        id: "NAT_PACKET_FLOW",
+        badge: L("NAT/PAT 排錯管線 · ", "NAT Pipeline · ") + hiNat,
+        tab2Label: L("💡 白話精講", "💡 Plain Breakdown"),
+        svg: svgNP,
+        tab2HTML: buildCardPlainHTML(c, { head: L("🔧 照這 4 關查 NAT：inside → ACL → overload → outside", "🔧 4-Step NAT Check: inside -> ACL -> overload -> outside") }),
+        hideLinkBox: true
+      };
+    }
+
+    // 6) VLAN 802.1Q Tag / ISL / Native / ROAS (Q1051)
+    if (/\b(802\.1q|dot1q|\bisl\b|native vlan|router-on-a-stick|roas|inter-vlan)\b/.test(qt) && !/\b(dtp|vtp|etherchannel|lacp|pagp|stp|rstp|nat)\b/.test(qStem)) {
+      var isRoas = /roas|router-on-a-stick|inter-vlan|subinterface/.test(qt);
+      var svgVL = isRoas
+        ? svgOpen(L("ROAS 單臂路由跨 VLAN 圖解", "Router-on-a-Stick Inter-VLAN"), 206)
+          + headerTitle(L("跨 VLAN 路由（ROAS）：一條 Trunk 子介面打通多個 VLAN", "Inter-VLAN (ROAS): Subinterfaces on One Trunk"), "dot1Q")
+          + box(24, 62, 160, 72, "VLAN 10 / 20", L("不同廣播域（無法 L2 直通）", "Separate subnets"), "accent")
+          + arrow(184, 98, 250, 98, "var(--accent)", "cvArrBlue")
+          + box(252, 54, 146, 88, "Switch", "Trunk (802.1Q)", "")
+          + arrow(398, 98, 464, 98, "var(--green-solid)", "cvArrGreen")
+          + box(466, 48, 152, 100, "Router 子介面", "G0/0.10 · G0/0.20", "green", { hi: true })
+          + footNote(L("必敲：encapsulation dot1Q <VLAN-ID> + ip address（否則無法路由）", "Required: encapsulation dot1Q <VLAN-ID> + gateway IP"), 184) + "</svg>"
+        : svgOpen(L("802.1Q 4-Byte 標籤與 Trunk 圖解", "802.1Q 4-Byte Tag & Trunk"), 206)
+          + headerTitle(L("IEEE 802.1Q（取代舊 ISL）：插入 4-Byte Tag 辨識多 VLAN", "IEEE 802.1Q (replaces ISL): 4-Byte VLAN Tag"), "TPID 0x8100")
+          + box(20, 56, 128, 72, "Src / Dst MAC", "12 Bytes", "")
+          + box(156, 48, 168, 88, "802.1Q Tag (4B)", "TPID 0x8100 · VID 12b", "green", { hi: true })
+          + box(332, 56, 154, 72, "Type + Payload", L("資料內容", "Data"), "accent")
+          + box(494, 56, 126, 72, "FCS (4B)", L("重新計算 CRC", "Recomputed"), "")
+          + pill(150, 148, 340, L("Native VLAN 預設不貼標 · 兩端 Trunk 必須一致！", "Native VLAN is untagged · must match on both ends!"), "amber")
+          + footNote(L("802.1Q 為開放標準（4B 標頭）；Cisco 舊 ISL（26B+4B 封裝）已淘汰", "802.1Q is open standard (4B tag); legacy Cisco ISL is deprecated"), 192) + "</svg>";
+      return {
+        id: "VLAN_8021Q_FLOW",
+        badge: isRoas ? "Inter-VLAN / ROAS" : "802.1Q Trunk",
+        tab2Label: L("💡 白話精講", "💡 Plain Breakdown"),
+        svg: svgVL,
+        tab2HTML: buildCardPlainHTML(c, { head: isRoas ? L("🔀 子介面跨 VLAN 轉發重點", "🔀 ROAS Subinterface Key Rule") : L("🏷️ 802.1Q 標籤 vs Native VLAN", "🏷️ 802.1Q Tag vs Native VLAN") }),
+        hideLinkBox: true
+      };
+    }
+
+    // 7) QoS Policing vs Shaping / LLQ / DSCP (Q544, Q951)
+    if (/\b(policing|shaping|llq|cbwfq|dscp|\bef\b|\baf[1-4][1-3]\b|per-hop behavior|drop probability)\b/.test(qt)) {
+      var isPS = /polic|shap/.test(qt);
+      var svgQ = isPS
+        ? svgOpen(L("QoS Policing vs Shaping 比較圖", "QoS Policing vs Shaping"), 206)
+          + headerTitle(L("QoS 限速兩大法：Policing（超速丟包）vs Shaping（暫存平滑）", "QoS Rate Control: Policing (Drop) vs Shaping (Buffer)"), "Rate Limit")
+          + box(26, 52, 276, 98, "Policing（管制）", L("超標直接丟棄／降標 · 無延遲緩衝", "Drops/re-marks excess · No queue delay"), "red", { hi: /polic/.test(qt + " " + ansStr) })
+          + box(338, 52, 276, 98, "Shaping（整形）", L("超標排進 Buffer 平滑送出 · 增延遲", "Buffers & smooths bursts · Adds delay"), "green", { hi: /shap/.test(qt + " " + ansStr) })
+          + footNote(L("Policing 可雙向（In/Out）；Shaping 只做出口（Outbound）", "Policing works In/Out; Shaping works Outbound only"), 184) + "</svg>"
+        : svgOpen(L("QoS LLQ 與 DSCP 優先權佇列圖", "QoS LLQ & DSCP Priority Queues"), 206)
+          + headerTitle(L("QoS 語音/視訊優先：LLQ 嚴格優先佇列 ＋ DSCP EF / AF", "QoS: LLQ Strict Priority + DSCP EF / AF PHB"), "Voice/Video")
+          + box(22, 48, 192, 92, "LLQ（嚴格優先）", "EF (46) · Voice / Video", "green", { hi: /llq|voice|ef/.test(qt + " " + ansStr) })
+          + box(224, 48, 192, 92, "AF1x – AF4x", L("4 類 × 3 丟棄機率（低/中/高）", "4 classes x 3 drop probs"), "accent", { hi: /af|drop/.test(qt + " " + ansStr) })
+          + box(426, 48, 192, 92, "CBWFQ / Default", L("一般資料保證頻寬", "Best-effort / BW share"), "purple")
+          + footNote(L("DSCP 6 bits（0–63）：EF(46) 給即時語音｜AFxy 的 y 越大越容易先被丟棄", "DSCP 6 bits: EF(46) for Voice; higher AF drop index drops first"), 180) + "</svg>";
+      return {
+        id: "QOS_QUEUE_DSCP",
+        badge: isPS ? "QoS · Policing vs Shaping" : "QoS · LLQ / DSCP",
+        tab2Label: L("💡 白話精講", "💡 Plain Breakdown"),
+        svg: svgQ,
+        tab2HTML: buildCardPlainHTML(c, { head: isPS ? L("🚦 超速要直接丟還是排隊等？", "🚦 Drop Excess or Queue & Smooth?") : L("🎧 即時語音優先通道 LLQ + DSCP", "🎧 Priority Lane: LLQ + DSCP") }),
+        hideLinkBox: true
+      };
+    }
+
+    // 8) TCP vs UDP (Q84)
+    if ((/\btcp\b/.test(qt) && /\budp\b/.test(qt) && !/\bport\b/.test(qStem)) || /\bthree-way handshake|syn-ack\b/.test(qt)) {
+      var svgTU = svgOpen(L("TCP 與 UDP 傳輸差異對照圖", "TCP vs UDP Comparison"), 206)
+        + headerTitle(L("傳輸層雙雄：TCP（掛號可靠）vs UDP（快速盡力傳送）", "Transport Layer: TCP (Reliable) vs UDP (Fast)"), "Layer 4")
+        + box(26, 48, 280, 108, "TCP（連線導向）", "SYN -> SYN-ACK -> ACK", "accent", { hi: true })
+        + pill(44, 126, 244, L("可靠重傳 · 序號 · 視窗流控", "Reliable · Sequencing · Windowing"), "accent")
+        + box(334, 48, 280, 108, "UDP（無連線）", L("無交握 · 低延遲盡力傳送", "No handshake · Best-effort"), "amber", { hi: true })
+        + pill(352, 126, 244, L("語音 · DNS · DHCP · TFTP · SNMP", "Voice · DNS · DHCP · TFTP · SNMP"), "amber")
+        + footNote(L("需要 100% 不掉資料選 TCP；追求即時低延遲選 UDP", "Use TCP for reliability; use UDP for low-latency streams"), 186) + "</svg>";
+      return {
+        id: "TCP_VS_UDP_FLOW",
+        badge: "TCP vs UDP",
+        tab2Label: L("💡 白話比喻", "💡 Intuition"),
+        svg: svgTU,
+        tab2HTML: makeAnalogyHTML(
+          L("📮 TCP 像掛號簽收包裹，UDP 像快速明信片", "📮 TCP = Registered Mail, UDP = Postcard"),
+          L("TCP 傳之前先三向交握（SYN → SYN-ACK → ACK），漏了會自動重寄；UDP 不囉唆直接送出，速度最快但掉了不管。", "TCP confirms delivery with a 3-way handshake and retransmits drops; UDP sends immediately with minimal overhead."),
+          splitSentences(activeLang === "en" ? (c.core_en || "") : (c.core_zh || ""), 3)
+        ),
+        hideLinkBox: true
+      };
+    }
+
+    // 9) SDN Northbound/Southbound & Automation Tools (Q121, Q724, Q1019)
+    if (/\b(northbound|southbound|disaggregation|decoupl|overlay|underlay|dna center|catalyst center|sdn controller|ansible|puppet|chef|openflow)\b/.test(qt)) {
+      var isTools = /ansible|puppet|chef/.test(qt);
+      var svgSD = isTools
+        ? svgOpen(L("Ansible Puppet Chef 自動化比較圖", "Ansible vs Puppet vs Chef"), 204)
+          + headerTitle(L("三大自動化工具：Agentless（免裝代理）vs Agent（需裝代理）", "Automation: Agentless Push vs Agent Pull"), "IaC Tools")
+          + box(22, 52, 186, 94, "Ansible", "Agentless · SSH · Push · YAML", /ansible/.test(qt + " " + ansStr) ? "green" : "accent", { hi: /ansible/.test(qt + " " + ansStr) })
+          + box(227, 52, 186, 94, "Puppet", "Agent · Pull · Manifest", /puppet/.test(qt + " " + ansStr) ? "green" : "purple", { hi: /puppet/.test(qt + " " + ansStr) })
+          + box(432, 52, 186, 94, "Chef", "Agent · Pull · Ruby Cookbook", /chef/.test(qt + " " + ansStr) ? "green" : "amber", { hi: /chef/.test(qt + " " + ansStr) })
+          + footNote(L("必考差異：Ansible 免裝 Agent（走 SSH + YAML Playbook）", "Key diff: Ansible is agentless (uses SSH + YAML Playbooks)"), 182) + "</svg>"
+        : svgOpen(L("SDN 南北向 API 與控制/資料平面分離圖", "SDN Northbound/Southbound & Plane Separation"), 216)
+          + headerTitle(L("SDN 集中控制：Disaggregation（切開 Control 與 Data Plane）", "SDN Architecture: Northbound / Controller / Southbound"), "SDN")
+          + box(150, 38, 340, 34, L("應用程式 / REST Client / SDK", "Apps / Scripts / Third-Party SDKs"), "", "purple", { hi: /northbound|extensib/.test(qt) })
+          + arrow(320, 72, 320, 92, "var(--purple)", "cvArrMuted")
+          + pill(334, 71, 166, "Northbound API (REST)", /northbound/.test(qt) ? "green" : "purple")
+          + box(130, 94, 380, 40, L("SDN 控制器（Control Plane 上移集中）", "SDN Controller (Centralized Control Plane)"), "", "green", { hi: /disaggreg|dna|controller/.test(qt) })
+          + arrow(320, 134, 320, 154, "var(--accent)", "cvArrBlue")
+          + pill(334, 133, 182, "Southbound (NETCONF/OpenFlow)", /southbound|openflow/.test(qt) ? "green" : "accent")
+          + box(130, 156, 380, 32, L("Switch / Router（Data Plane 專注轉發）", "Switches / Routers (Data Plane Forwarding)"), "", "accent")
+          + footNote(L("口訣：上（App）＝北向 REST｜下（設備）＝南向 NETCONF / OpenFlow", "Up (Apps) = Northbound REST | Down (Devices) = Southbound NETCONF"), 204) + "</svg>";
+      return {
+        id: "SDN_ARCH_LAYERS",
+        badge: isTools ? "Ansible / Puppet / Chef" : "SDN · Control / Data",
+        tab2Label: L("💡 白話精講", "💡 Plain Breakdown"),
+        svg: svgSD,
+        tab2HTML: buildCardPlainHTML(c, { head: isTools ? L("⚙️ 免裝 Agent 的就是 Ansible", "⚙️ Ansible = Agentless Push (YAML)") : L("🎼 北接 App、南管設備的集中大腦", "🎼 Centralized Brain: Northbound & Southbound") }),
+        hideLinkBox: true
+      };
+    }
+
+    // 10) Wireless CAPWAP / Channels / Security (Q301, Q1070, Q1106)
+    if (/\b(capwap|split-mac|lightweight ap|autonomous ap|flexconnect|cloud-based ap|wpa2|wpa3|ccmp|gcmp|\bsae\b|2\.4 ghz|5 ghz|non-overlapping|bssid|ssid)\b/.test(qt) && !/\b(aaa override|vlan assignment)\b/.test(qt)) {
+      var isSec = /wpa2|wpa3|ccmp|gcmp|sae|tkip|wep/.test(qt);
+      var svgW = isSec
+        ? svgOpen(L("無線加密標準演進圖", "Wi-Fi Security Evolution"), 204)
+          + headerTitle(L("Wi-Fi 安全性演進：WPA2 (CCMP/PSK) → WPA3 (GCMP/SAE)", "Wi-Fi Security: WPA2 (CCMP/PSK) -> WPA3 (GCMP/SAE)"), "802.11i")
+          + box(24, 54, 180, 82, "WEP / WPA", L("RC4/TKIP · 已不安全", "RC4/TKIP · Legacy"), "red")
+          + box(230, 54, 180, 82, "WPA2", "AES-CCMP · PSK / 802.1X", /wpa2|ccmp/.test(qt) ? "green" : "accent", { hi: /wpa2|ccmp/.test(qt) })
+          + box(436, 54, 180, 82, "WPA3", "AES-GCMP · SAE / PMF", /wpa3|sae|gcmp/.test(qt) ? "green" : "purple", { hi: /wpa3|sae|gcmp/.test(qt) })
+          + footNote(L("CCMP/GCMP 同時提供機密性加密與完整性校驗（MIC 防篡改）", "CCMP/GCMP provide both encryption and frame integrity (MIC)"), 178) + "</svg>"
+        : svgOpen(L("無線 AP 與 WLC CAPWAP 架構圖", "Wireless AP & WLC CAPWAP"), 206)
+          + headerTitle(L("無線架構：Lightweight AP (CAPWAP) vs Autonomous / Cloud", "Wireless: Split-MAC CAPWAP (5246/5247) vs Standalone"), "802.11")
+          + box(22, 60, 128, 72, "Wi-Fi Client", "SSID · 2.4/5 GHz", "")
+          + arrow(150, 96, 186, 96, "var(--accent)", "cvArrBlue", true)
+          + box(188, 54, 146, 84, "Lightweight AP", L("RF/Beacon 即時處理", "RF & Beacon only"), "accent")
+          + arrow(334, 80, 448, 80, "var(--purple)", "cvArrMuted")
+          + arrow(334, 112, 448, 112, "var(--green-solid)", "cvArrGreen", true)
+          + pill(340, 52, 102, "Ctrl 5246", "purple", true)
+          + pill(340, 118, 102, "Data 5247", "green", true)
+          + box(450, 54, 168, 84, "WLC Controller", L("集中管頻道/安全/漫遊", "Policy / Roaming"), "green", { hi: true })
+          + footNote(L("2.4 GHz 不重疊頻道：1、6、11｜Autonomous 可單機運作不靠雲端底層", "2.4 GHz non-overlapping: 1, 6, 11 | Autonomous runs standalone"), 182) + "</svg>";
+      return {
+        id: "WLAN_VISUAL",
+        badge: isSec ? "Wi-Fi · WPA2 / WPA3" : "WLAN · CAPWAP / SSID",
+        tab2Label: L("💡 白話精講", "💡 Plain Breakdown"),
+        svg: svgW,
+        tab2HTML: buildCardPlainHTML(c, { head: isSec ? L("🔐 無線加密套件與防篡改重點", "🔐 Wi-Fi Encryption & Integrity") : L("📶 AP、SSID 與 WLC 分工", "📶 AP, SSID & WLC Split-MAC") }),
+        hideLinkBox: true
+      };
+    }
+
+    // 11) L2 Switch Learn / Forward / Flood (Q13, Q22, Q873)
+    if (/\b(unknown unicast|frame flooding|mac address table|cam table|aging)\b/.test(qt) && !/\b(stp|rstp|flapping|port[- ]security)\b/.test(qt)) {
+      var svgSW = svgOpen(L("L2 交換器 MAC 學習與氾濫流程圖", "L2 Switch MAC Learn / Forward / Flood"), 206)
+        + headerTitle(L("Switch 鐵律：看來源 MAC 學習（300s），看目的 MAC 轉發／氾濫", "Switch: Learn Src MAC (300s), Forward/Flood on Dst MAC"), "Layer 2")
+        + box(18, 62, 118, 68, L("收到訊框", "Ingress Frame"), "Src -> Dst", "accent")
+        + arrow(136, 96, 164, 96, "var(--accent)", "cvArrBlue")
+        + box(166, 46, 174, 46, L("① 學 Src MAC", "1. Learn Src MAC"), L("寫入 CAM (預設 300s)", "CAM table (300s)"), "green", { hi: /aging/.test(qt) })
+        + box(166, 102, 174, 46, L("② 查 Dst MAC", "2. Lookup Dst MAC"), L("比對表內有無紀錄", "Match entry?"), "purple")
+        + arrow(340, 116, 384, 72, "var(--green-solid)", "cvArrGreen")
+        + arrow(340, 134, 384, 134, "var(--amber-solid)", "cvArrAmber")
+        + box(386, 46, 234, 46, L("命中 → 單播轉發", "Hit -> Forward Unicast"), L("僅從對應埠送出", "Egress port only"), "green")
+        + box(386, 106, 234, 46, L("未命中/廣播 → 氾濫", "Unknown/Bcast -> Flood"), L("除來源埠外全埠複製", "All ports except ingress"), "amber", { hi: /flood|unknown/.test(qt) })
+        + footNote(L("Switch 預設每埠獨立碰撞域，但不切開廣播域（要靠 VLAN/Router）", "Switch separates collision domains, not broadcast domains"), 184) + "</svg>";
+      return {
+        id: "SWITCH_L2_FLOW",
+        badge: L("L2 交換 · 轉發/氾濫", "L2 Switch · Forward/Flood"),
+        tab2Label: L("💡 白話比喻", "💡 Intuition"),
+        svg: svgSW,
+        tab2HTML: makeAnalogyHTML(
+          L("🏨 櫃台先記來賓房號（Src），找不到收件人（Dst）就全館廣播", "🏨 Desk logs sender's room, pages all rooms if recipient unknown"),
+          L("收到未知單播或廣播訊框時，交換器除了進來那個孔以外，會複製一份從其他所有同 VLAN 的孔送出去（Flooding）。", "For unknown unicast or broadcast frames, the switch floods copies out every active port in that VLAN except the source port."),
+          splitSentences(activeLang === "en" ? (c.core_en || "") : (c.core_zh || ""), 3)
+        ),
+        hideLinkBox: true
+      };
+    }
+
+    // 12) SNMP Trap vs Inform (Q1162)
+    if (/\bsnmp\b/.test(qt) && /\b(trap|inform|acknowledg|reliable|v3|authpriv|authnopriv)\b/.test(qt + " " + ansStr)) {
+      var isInf = /inform|acknowledg|reliable/.test(qt + " " + ansStr);
+      var svgSN = svgOpen(L("SNMP Trap vs Inform 比較圖", "SNMP Trap vs Inform"), 204)
+        + headerTitle(L("SNMP 主動回報：Trap（單向不確認）vs Inform（可靠等 ACK！）", "SNMP Alerts: Trap (Unconfirmed) vs Inform (ACKed)"), "UDP 162")
+        + box(26, 52, 276, 94, "SNMP Trap", L("送出即結束 · 無 ACK · 省開銷", "Fire-and-forget · No ACK"), !isInf ? "green" : "amber", { hi: !isInf })
+        + box(338, 52, 276, 94, "SNMP Inform", L("需要 NMS 回 ACK · 可靠重傳 ✓", "Requires ACK · Reliable retry ✓"), isInf ? "green" : "accent", { hi: isInf })
+        + footNote(L("NMS 輪詢 Agent 走 UDP 161；Agent 送 Trap/Inform 到 Manager 走 UDP 162", "Polling: UDP 161 | Traps/Informs: UDP 162"), 182) + "</svg>";
+      return {
+        id: "SNMP_TRAP_INFORM",
+        badge: isInf ? "SNMP · Inform (ACK)" : "SNMP · Trap",
+        tab2Label: L("💡 白話精講", "💡 Plain Breakdown"),
+        svg: svgSN,
+        tab2HTML: buildCardPlainHTML(c, { head: L("📨 有回執的就是 Inform，沒回執的就是 Trap", "📨 Inform = ACKed · Trap = Unconfirmed") }),
+        hideLinkBox: true
+      };
+    }
+
+    // 13) CDP / LLDP / NTP Stratum (Q211, Q509)
+    if (/\b(cdp|lldp|cisco discovery|stratum|ntp)\b/.test(qt) && !/\bport\s*123\b/.test(qStem)) {
+      var isNtp = /ntp|stratum|jitter|time sync/.test(qt);
+      var svgCN = isNtp
+        ? svgOpen(L("NTP Stratum 階層圖", "NTP Stratum Hierarchy"), 204)
+          + headerTitle(L("NTP 時間同步階層（UDP 123）：Stratum 數字越小越接近原子鐘", "NTP Stratum (UDP 123): Lower = Closer to Atomic Clock"), "UDP 123")
+          + box(22, 58, 128, 72, "Stratum 0", L("原子鐘 / GPS", "Ref Clock"), "purple", { hi: true })
+          + arrow(150, 94, 180, 94, "var(--accent)", "cvArrBlue")
+          + box(182, 58, 128, 72, "Stratum 1", L("主時間伺服器", "Primary NTP"), "green")
+          + arrow(310, 94, 340, 94, "var(--accent)", "cvArrBlue")
+          + box(342, 58, 128, 72, "Stratum 2", L("企業內部 Server", "Internal NTP"), "accent")
+          + arrow(470, 94, 500, 94, "var(--accent)", "cvArrBlue")
+          + box(502, 58, 116, 72, "Stratum 3+", L("Router/Switch", "Clients"), "")
+          + footNote(L("Stratum 上限 15（16 代表未同步）；IP SLA UDP Jitter 必須靠 NTP 對時！", "Max Stratum 15 (16 = unsynced); IP SLA jitter needs NTP"), 182) + "</svg>"
+        : svgOpen(L("CDP 與 LLDP 鄰居探索比較圖", "CDP vs LLDP Neighbor Discovery"), 204)
+          + headerTitle(L("L2 鄰居探索：CDP（Cisco 專有）vs LLDP（IEEE 802.1AB 開放標準）", "Layer 2 Discovery: CDP (Cisco) vs LLDP (Open)"), "Layer 2")
+          + box(26, 52, 276, 94, "CDP（Cisco 專有）", L("60s/180s · Native VLAN / VTP / IP", "60s/180s · Native VLAN / VTP / IP"), /cdp|cisco discovery/.test(qt) ? "green" : "accent", { hi: /cdp|cisco discovery/.test(qt) })
+          + box(338, 52, 276, 94, "LLDP（802.1AB 開放）", L("30s/120s · 跨廠牌通用交換資訊", "30s/120s · Multi-vendor"), /lldp/.test(qt) ? "green" : "purple", { hi: /lldp/.test(qt) })
+          + footNote(L("僅能看到直連鄰居（L2）；指令：show cdp neighbors detail / show lldp neighbors", "Directly connected neighbors only (L2)"), 182) + "</svg>";
+      return {
+        id: "CDP_LLDP_NTP",
+        badge: isNtp ? "NTP · Stratum" : "CDP vs LLDP",
+        tab2Label: L("💡 白話精講", "💡 Plain Breakdown"),
+        svg: svgCN,
+        tab2HTML: buildCardPlainHTML(c, { head: isNtp ? L("⏱️ NTP Stratum 對時階層", "⏱️ NTP Stratum Sync") : L("🔍 L2 鄰居探索 CDP vs LLDP", "🔍 CDP vs LLDP Comparison") }),
+        hideLinkBox: true
+      };
+    }
+
+    // 14) ACL Placement Flow
+    if (/\b(standard acl|extended acl|access-list|ip access-group|access-class|implicit deny)\b/.test(qt) && !/\bnat\b/.test(qt)) {
+      var svgAC = svgOpen(L("Standard vs Extended ACL 擺放原則圖", "Standard vs Extended ACL Placement"), 206)
+        + headerTitle(L("ACL 黃金擺放法則：Standard 靠目的端 · Extended 靠來源端", "ACL Rule: Standard Near Dest · Extended Near Source"), "Deny Any")
+        + box(26, 52, 276, 94, "Standard ACL (1–99)", L("只看來源 IP → 放靠近目的地（免誤擋）", "Src IP only -> Place near Dest"), /standard/.test(qt) ? "green" : "accent", { hi: /standard/.test(qt) })
+        + box(338, 52, 276, 94, "Extended ACL (100–199)", L("看 Src/Dst/Proto/Port → 放靠近來源端", "Src/Dst/Port -> Place near Src"), /extended/.test(qt) ? "green" : "purple", { hi: /extended/.test(qt) })
+        + footNote(L("尾端皆隱藏 implicit deny any｜介面套用 ip access-group｜VTY 套用 access-class", "Hidden implicit deny any at end | ip access-group (int) | access-class (VTY)"), 182) + "</svg>";
+      return {
+        id: "ACL_PLACEMENT_FLOW",
+        badge: "ACL · Placement",
+        tab2Label: L("💡 白話精講", "💡 Plain Breakdown"),
+        svg: svgAC,
+        tab2HTML: buildCardPlainHTML(c, { head: L("🚧 ACL 放對位置才不會誤擋流量", "🚧 Put ACLs at the Right Hop") }),
+        hideLinkBox: true
+      };
+    }
+
+    // 15) Fiber / Cable Medium (Q800)
+    if (/\b(single-mode|multimode|1000base-sx|1000base-lx|gbic|\bsfp\b|straight-through|crossover|rollover|auto-mdix|fiber)\b/.test(qt) && !/\b(poe|watt)\b/.test(qStem)) {
+      var svgCB = svgOpen(L("線材與光纖規格比較圖", "Copper & Fiber Medium Specs"), 204)
+        + headerTitle(L("實體層線材：銅線 (100m) · 多模 MMF (LED 短距) · 單模 SMF (雷射遠距)", "Physical Media: Copper / MMF / SMF"), "Layer 1")
+        + box(22, 54, 186, 88, L("銅線 UTP/STP", "Copper UTP/STP"), L("最長 100m · Auto-MDIX", "Max 100m · Auto-MDIX"), "amber")
+        + box(227, 54, 186, 88, L("MMF 多模光纖", "MMF Multimode"), "LED · 1000BASE-SX · SC/LC", /mmf|multimode|sx|gbic|sfp/.test(qt) ? "green" : "accent", { hi: /mmf|multimode|sx|gbic|sfp/.test(qt) })
+        + box(432, 54, 186, 88, L("SMF 單模光纖", "SMF Single-Mode"), "Laser · 1000BASE-LX · Long", /smf|single-mode|lx/.test(qt) ? "green" : "purple", { hi: /smf|single-mode|lx/.test(qt) })
+        + footNote(L("GBIC 搭 SC 接頭、SFP 搭 LC 接頭 → 需用 SC-to-LC 多模光纖跳線！", "GBIC = SC connector; SFP = LC connector (use SC-to-LC MMF patch)"), 180) + "</svg>";
+      return {
+        id: "CABLE_FIBER_SPEC",
+        badge: L("實體層 · 線材光纖", "Media & Fiber"),
+        tab2Label: L("💡 白話精講", "💡 Plain Breakdown"),
+        svg: svgCB,
+        tab2HTML: buildCardPlainHTML(c, { head: L("🔦 分辨銅線、MMF 多模與 SMF 單模", "🔦 Copper vs MMF vs SMF") }),
+        hideLinkBox: true
+      };
+    }
+
+    // 16) Cloud / Hypervisor / vSwitch (Q759)
+    if (/\b(hypervisor|virtual machine|vswitch|software switch|type 1|type 2|bare-metal|hosted|container|docker|iaas|paas|saas)\b/.test(qt)) {
+      var svgCL = svgOpen(L("虛擬化 Hypervisor 與 vSwitch 架構圖", "Hypervisor & vSwitch Architecture"), 206)
+        + headerTitle(L("虛擬化網路：VM 透過 Hypervisor 內的 vSwitch 接回實體交換器", "Virtual Env: VMs connect via Hypervisor vSwitch"), "Cloud/VM")
+        + box(26, 46, 276, 36, "VM 1 · VM 2 · VM 3 (Guest OS)", "", "accent")
+        + box(26, 88, 276, 34, "vSwitch + Type 1 Hypervisor (ESXi/KVM)", "", "green", { hi: true })
+        + box(26, 128, 276, 32, L("實體伺服器 NIC → 實體交換器", "Server NIC -> Physical Switch"), "")
+        + box(338, 46, 276, 36, "VM / App (Type 2 Hosted)", "", "purple")
+        + box(338, 88, 276, 34, "VirtualBox / VMware Workstation", "", "amber")
+        + box(338, 128, 276, 32, L("Host OS → 個人電腦硬體", "Host OS -> Laptop Hardware"), "")
+        + footNote(L("雲端責任由自管多到少：On-Prem > IaaS > PaaS > SaaS", "Self-managed stack: On-Prem > IaaS > PaaS > SaaS"), 184) + "</svg>";
+      return {
+        id: "CLOUD_VM_STACK",
+        badge: L("虛擬化 · Hypervisor/vSwitch", "Hypervisor / vSwitch"),
+        tab2Label: L("💡 白話精講", "💡 Plain Breakdown"),
+        svg: svgCL,
+        tab2HTML: buildCardPlainHTML(c, { head: L("☁️ Hypervisor、vSwitch 與 IaaS/PaaS/SaaS", "☁️ Hypervisor, vSwitch & Cloud") }),
+        hideLinkBox: true
+      };
+    }
+
+    // 17) L2 Defense Chain: DHCP Snooping -> Binding Table -> DAI
+    if (/\b(dhcp snooping|dynamic arp inspection|\bdai\b|binding table|arp spoofing)\b/.test(qt)) {
+      var svgLD = svgOpen(L("DHCP Snooping 與 DAI 防禦鏈圖", "DHCP Snooping & DAI Defense Chain"), 204)
+        + headerTitle(L("L2 防禦鏈：DHCP Snooping 建表 → DAI 查表擋假 ARP！", "L2 Defense: Snooping Builds Binding Table -> DAI Validates ARP"), "L2 Security")
+        + box(22, 58, 178, 72, L("① Untrusted 接終端", "1. Untrusted Port"), L("擋假 DHCP Server", "Blocks rogue DHCP"), "accent")
+        + arrow(200, 94, 228, 94, "var(--accent)", "cvArrBlue")
+        + box(230, 58, 180, 72, L("② Binding Table", "2. Binding Table"), "IP + MAC + VLAN", "green", { hi: true })
+        + arrow(410, 94, 438, 94, "var(--green-solid)", "cvArrGreen")
+        + box(440, 58, 178, 72, L("③ DAI 驗證 ARP", "3. DAI ARP Check"), L("防中間人攻擊", "Stops ARP spoof"), "purple", { hi: /dai|arp/.test(qt) })
+        + footNote(L("DAI 必須先開 DHCP Snooping！Trusted 孔只設在接合法 DHCP / Uplink", "DAI depends on DHCP Snooping; only legitimate uplinks are Trusted"), 176) + "</svg>";
+      return {
+        id: "L2_DEFENSE_CHAIN",
+        badge: L("L2 防禦 · Snooping/DAI", "Snooping -> DAI"),
+        tab2Label: L("💡 白話精講", "💡 Plain Breakdown"),
+        svg: svgLD,
+        tab2HTML: buildCardPlainHTML(c, { head: L("🛡️ 先建合法清單，再查假 ARP 騙子", "🛡️ Trust List First, Validate ARP Second") }),
+        hideLinkBox: true
+      };
+    }
+
+    // 18) RFC 1918 Private IPv4 Ranges (Q927, Q1191)
+    if (/\b(rfc\s*1918|private ipv4)\b/.test(qt + " " + ansStr)) {
+      var svgRF = svgOpen(L("RFC 1918 私有 IPv4 位址範圍圖", "RFC 1918 Private IPv4 Ranges"), 204)
+        + headerTitle(L("RFC 1918 私有 IPv4：內網可重複使用 → 搭 NAT 緩解 IP 短缺", "RFC 1918 Private IPv4 (+ NAT saves public IPs)"), "RFC 1918")
+        + box(22, 54, 186, 88, "10.0.0.0/8", "10.0.0.0 – 10.255.255.255", "accent", { hi: true })
+        + box(227, 54, 186, 88, "172.16.0.0/12", "172.16.0.0 – 172.31.255.255", "green", { hi: true })
+        + box(432, 54, 186, 88, "192.168.0.0/16", "192.168.0.0 – 192.168.255.255", "purple", { hi: true })
+        + footNote(L("公網無法直接路由私網 IP，必須透過 NAT/PAT 轉譯上網", "Non-routable on Internet; translated via NAT/PAT"), 180) + "</svg>";
+      return {
+        id: "RFC1918_PRIVATE",
+        badge: L("RFC 1918 · 私有位址", "RFC 1918 Private"),
+        tab2Label: L("💡 白話精講", "💡 Plain Breakdown"),
+        svg: svgRF,
+        tab2HTML: buildCardPlainHTML(c, { head: L("🏠 三段必背私有網段與 NAT 好處", "🏠 3 Private Blocks + Shortage Relief") }),
+        hideLinkBox: true
+      };
+    }
+
+    return null;
   }
 
   /* =====================================================================
@@ -2175,7 +2868,8 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
     if (r) return r;
 
     // Tier 2: Surgical Parametric Micro-Concept Visualizers
-    r = tryStpMicroVisual(c, ctx)
+    r = tryExamRichVisuals(c, ctx)
+      || tryStpMicroVisual(c, ctx)
       || tryIpv4HeaderField(c, ctx)
       || tryIpProtocolNumber(c, ctx)
       || tryIpv4ClassBits(c, ctx)
@@ -2204,20 +2898,22 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
      9. Card-Link Callout & Step Breakdown Builders
      ===================================================================== */
   function buildCardLinkBoxHTML(c, optOrder) {
+    var isEn = activeLang === "en";
     var isCloze = /\[\s*\.{2,}\s*\]/.test(String(c.en_q || ""));
-    var rawAns = stripMd(String(c.ans_en || c.ans_zh || "").split(/\r?\n/)[0].trim());
-    var takeaway = firstSentence(c.trap_zh || c.core_zh || c.trap_en || c.core_en || "", 124);
+    var rawAns = stripMd(String((isEn ? (c.ans_en || c.ans_zh) : (c.ans_en || c.ans_zh)) || "").split(/\r?\n/)[0].trim());
+    var takeSrc = isEn ? (c.trap_en || c.core_en || c.trap_zh || c.core_zh || "") : (c.trap_zh || c.core_zh || c.trap_en || c.core_en || "");
+    var takeaway = firstSentence(takeSrc, 130);
 
     var headLine = "";
     if (isCloze && rawAns) {
       headLine = '<div class="cv-cl-sentence">' + fillClozeBlankHTML(c.en_q, rawAns) + "</div>";
     } else {
       var ansSum = resolveAnswerSummary(c, optOrder);
-      if (ansSum) headLine = '<div class="cv-cl-ans"><strong>正解：</strong>' + mdInline(ansSum) + "</div>";
+      if (ansSum) headLine = '<div class="cv-cl-ans"><strong>' + L("正解：", "Answer: ") + "</strong>" + mdInline(ansSum) + "</div>";
     }
     if (!headLine && !takeaway) return "";
     return '<div class="cv-card-link-box">'
-      + '<div class="cv-cl-lbl">📌 本題直接對照</div>'
+      + '<div class="cv-cl-lbl">' + L("📌 本題直接對照", "📌 Direct Card Link") + "</div>"
       + headLine
       + (takeaway ? ('<div class="cv-cl-take">' + mdInline(takeaway) + "</div>") : "")
       + "</div>";
@@ -2292,7 +2988,7 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
       var vm = String(c.cli || "").match(/\bvlan\s+(\d{1,4})\b/i);
       var initVlan = vm ? Math.max(1, Math.min(4094, Number(vm[1]))) : 1;
       return '<div class="cv-lab" data-cv-lab="STP4096" data-pri="' + initPri + '" data-vlan="' + initVlan + '">'
-        + '<div class="cv-lab-head"><span>🎛️ 5 秒動手玩：Bridge Priority + VLAN 即時試算</span><span class="cv-lab-hint">點一下就懂 4096</span></div>'
+        + '<div class="cv-lab-head"><span>' + L("🎛️ 5 秒動手玩：Bridge Priority + VLAN 即時試算", "🎛️ Interactive Lab: Bridge Priority + VLAN") + '</span><span class="cv-lab-hint">' + L("點一下就懂 4096", "See 4096 steps live") + "</span></div>"
         + '<div class="cv-lab-ctrls">'
         + '<button type="button" class="cv-lab-btn" data-stp-step="-4096">−4096</button>'
         + '<span class="cv-lab-val" data-stp-pri-val>' + initPri + "</span>"
@@ -2330,9 +3026,9 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
         return '<button type="button" class="cv-lab-chip' + (p === initP ? " active" : "") + '" data-sub-p="' + p + '">/' + p + "</button>";
       }).join("");
       return '<div class="cv-lab" data-cv-lab="SUBNET" data-base-ip="' + esc(targetIp) + '" data-cur-p="' + initP + '" data-bin="0">'
-        + '<div class="cv-lab-head"><span>🎛️ 5 秒動手玩：切換遮罩看區塊與二進位對齊</span><span class="cv-lab-hint">目標 IP：' + esc(targetIp) + "</span></div>"
+        + '<div class="cv-lab-head"><span>' + L("🎛️ 5 秒動手玩：切換遮罩看區塊與二進位對齊", "🎛️ Interactive Lab: Mask & Binary Alignment") + '</span><span class="cv-lab-hint">' + L("目標 IP：", "Target IP: ") + esc(targetIp) + "</span></div>"
         + '<div class="cv-lab-ctrls">' + prefBtns
-        + '<button type="button" class="cv-lab-btn" data-sub-bin-tog="1">🔢 顯示二進位</button>'
+        + '<button type="button" class="cv-lab-btn" data-sub-bin-tog="1">' + L("🔢 顯示二進位", "🔢 Show Binary") + "</button>"
         + "</div>"
         + '<div class="cv-lab-out" data-sub-out></div>'
         + "</div>";
@@ -2344,11 +3040,11 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
       var macRaw = mm ? mm[1].replace(/[^0-9a-fA-F]/g, "").toUpperCase() : "001A2B3C4D5E";
       if (macRaw.length !== 12) macRaw = "001A2B3C4D5E";
       return '<div class="cv-lab" data-cv-lab="EUI64" data-mac="' + macRaw + '" data-step="1">'
-        + '<div class="cv-lab-head"><span>🎛️ 5 秒動手玩：EUI-64 三步位元翻轉演示</span><span class="cv-lab-hint">點步驟看變化</span></div>'
+        + '<div class="cv-lab-head"><span>' + L("🎛️ 5 秒動手玩：EUI-64 三步位元翻轉演示", "🎛️ Interactive Lab: EUI-64 3-Step Bit Flip") + '</span><span class="cv-lab-hint">' + L("點步驟看變化", "Click each step") + "</span></div>"
         + '<div class="cv-lab-ctrls">'
-        + '<button type="button" class="cv-lab-chip active" data-eui-step="1">① 原始 48-bit MAC</button>'
-        + '<button type="button" class="cv-lab-chip" data-eui-step="2">② 切半塞 FFFE</button>'
-        + '<button type="button" class="cv-lab-chip" data-eui-step="3">③ 第 7 位反轉 (U/L)</button>'
+        + '<button type="button" class="cv-lab-chip active" data-eui-step="1">' + L("① 原始 48-bit MAC", "1. 48-bit MAC") + "</button>"
+        + '<button type="button" class="cv-lab-chip" data-eui-step="2">' + L("② 切半塞 FFFE", "2. Insert FFFE") + "</button>"
+        + '<button type="button" class="cv-lab-chip" data-eui-step="3">' + L("③ 第 7 位反轉 (U/L)", "3. Flip 7th Bit (U/L)") + "</button>"
         + "</div>"
         + '<div class="cv-lab-out" data-eui-out></div>'
         + "</div>";
@@ -2363,7 +3059,7 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
         return '<button type="button" class="cv-lab-chip' + (p === wmP ? " active" : "") + '" data-wc-p="' + p + '">/' + p + "</button>";
       }).join("");
       return '<div class="cv-lab" data-cv-lab="WILDCARD" data-cur-p="' + wmP + '">'
-        + '<div class="cv-lab-head"><span>🎛️ 5 秒動手玩：Subnet Mask ↔ Wildcard 反相器</span><span class="cv-lab-hint">0=必同 · 1=忽略</span></div>'
+        + '<div class="cv-lab-head"><span>' + L("🎛️ 5 秒動手玩：Subnet Mask ↔ Wildcard 反相器", "🎛️ Interactive Lab: Subnet <-> Wildcard Inverter") + '</span><span class="cv-lab-hint">' + L("0=必同 · 1=忽略", "0=match · 1=ignore") + "</span></div>"
         + '<div class="cv-lab-ctrls">' + wBtns + "</div>"
         + '<div class="cv-lab-out" data-wc-out></div>'
         + "</div>";
@@ -2401,8 +3097,8 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
         var out = lab.querySelector("[data-stp-out]");
         if (out) {
           out.innerHTML =
-            '<div class="cv-lab-bits"><span class="cv-bit-net" title="前 4-bit Priority">' + hi4 + '</span><span class="cv-bit-host" title="後 12-bit VLAN ID">' + lo12 + "</span>"
-            + '<span class="cv-lab-eq"> → 實際有效值 <strong>' + pri + " + " + vlan + " = " + eff + "</strong></span></div>"
+            '<div class="cv-lab-bits"><span class="cv-bit-net" title="' + L("前 4-bit Priority", "Top 4-bit Priority") + '">' + hi4 + '</span><span class="cv-bit-host" title="' + L("後 12-bit VLAN ID", "Lower 12-bit VLAN ID") + '">' + lo12 + "</span>"
+            + '<span class="cv-lab-eq"> → ' + L("實際有效值", "Effective") + " <strong>" + pri + " + " + vlan + " = " + eff + "</strong></span></div>"
             + '<div class="cv-lab-cli">SW1(config)# spanning-tree vlan ' + vlan + " priority " + pri + "</div>";
         }
       };
@@ -2437,7 +3133,7 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
         var bTog = lab.querySelector("[data-sub-bin-tog]");
         if (bTog) {
           bTog.classList.toggle("active", showBin);
-          bTog.textContent = showBin ? "🔢 隱藏二進位" : "🔢 顯示二進位";
+          bTog.textContent = showBin ? L("🔢 隱藏二進位", "🔢 Hide Binary") : L("🔢 顯示二進位", "🔢 Show Binary");
         }
         var lastOctIp = Number(ip.split(".")[3]);
         var lastOctNet = Number(info.net.split(".")[3]);
@@ -2445,15 +3141,15 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
         var ipB = toBin8(lastOctIp);
         var netB = toBin8(lastOctNet);
         var binHTML = showBin
-          ? '<div class="cv-lab-bits" style="margin-top:6px;">末位組 IP：'
+          ? '<div class="cv-lab-bits" style="margin-top:6px;">' + L("末位組 IP：", "Last octet IP: ")
             + '<span class="cv-bit-net">' + ipB.slice(0, netBits) + '</span><span class="cv-bit-host">' + ipB.slice(netBits) + "</span>"
-            + '　網段起點：<span class="cv-bit-net">' + netB.slice(0, netBits) + '</span><span class="cv-bit-host">' + netB.slice(netBits) + "</span></div>"
+            + "　" + L("網段起點：", "Network ID: ") + '<span class="cv-bit-net">' + netB.slice(0, netBits) + '</span><span class="cv-bit-host">' + netB.slice(netBits) + "</span></div>"
           : "";
         var out = lab.querySelector("[data-sub-out]");
         if (out) {
           out.innerHTML =
-            '<div class="cv-lab-cli">遮罩 ' + info.mask + "｜區塊大小 <strong>" + info.blockSize + "</strong>｜可用 <strong>" + info.hosts + "</strong> 台</div>"
-            + '<div class="cv-lab-cli">網段 ' + info.net + " ～ 廣播 " + info.bcast + "（可用 " + info.first + " – " + info.last + "）</div>"
+            '<div class="cv-lab-cli">' + L("遮罩 ", "Mask ") + info.mask + "｜" + L("區塊大小 ", "Block ") + "<strong>" + info.blockSize + "</strong>｜" + L("可用 ", "Usable ") + "<strong>" + info.hosts + "</strong>" + L(" 台", " hosts") + "</div>"
+            + '<div class="cv-lab-cli">' + L("網段 ", "Net ") + info.net + " ～ " + L("廣播 ", "Bcast ") + info.bcast + "（" + info.first + " – " + info.last + "）</div>"
             + binHTML;
         }
       };
@@ -2485,13 +3181,13 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
         var out = lab.querySelector("[data-eui-out]");
         if (!out) return;
         if (step === 1) {
-          out.innerHTML = '<div class="cv-lab-cli">48-bit MAC：<strong>' + mac.slice(0, 4) + "." + mac.slice(4, 8) + "." + mac.slice(8, 12) + "</strong>（前半 " + mac.slice(0, 6) + "｜後半 " + mac.slice(6, 12) + "）</div>";
+          out.innerHTML = '<div class="cv-lab-cli">48-bit MAC：<strong>' + mac.slice(0, 4) + "." + mac.slice(4, 8) + "." + mac.slice(8, 12) + "</strong>（" + L("前半 ", "Left ") + mac.slice(0, 6) + "｜" + L("後半 ", "Right ") + mac.slice(6, 12) + "）</div>";
         } else if (step === 2) {
-          out.innerHTML = '<div class="cv-lab-cli">插入 FFFE → <strong>' + mac.slice(0, 4) + ":" + mac.slice(4, 6) + "FF:FE" + mac.slice(6, 8) + ":" + mac.slice(8, 12) + "</strong>（補滿 64 bits！）</div>";
+          out.innerHTML = '<div class="cv-lab-cli">' + L("插入 FFFE → ", "Insert FFFE -> ") + "<strong>" + mac.slice(0, 4) + ":" + mac.slice(4, 6) + "FF:FE" + mac.slice(6, 8) + ":" + mac.slice(8, 12) + "</strong>（" + L("補滿 64 bits！", "now 64 bits!") + "）</div>";
         } else {
-          out.innerHTML = '<div class="cv-lab-bits">首字元 0x' + mac.slice(0, 2) + "：" + origBin.slice(0, 6) + '<span class="cv-bit-flip">' + origBin[6] + "</span>" + origBin[7]
-            + " → 0x" + fHex + "：" + flipBin.slice(0, 6) + '<span class="cv-bit-flip">' + flipBin[6] + "</span>" + flipBin[7] + "</div>"
-            + '<div class="cv-lab-cli">完成 EUI-64：<strong>' + fHex + mac.slice(2, 4) + ":" + mac.slice(4, 6) + "FF:FE" + mac.slice(6, 8) + ":" + mac.slice(8, 12) + "</strong></div>";
+          out.innerHTML = '<div class="cv-lab-bits">' + L("首字元 ", "Byte 1 ") + "0x" + mac.slice(0, 2) + ": " + origBin.slice(0, 6) + '<span class="cv-bit-flip">' + origBin[6] + "</span>" + origBin[7]
+            + " → 0x" + fHex + ": " + flipBin.slice(0, 6) + '<span class="cv-bit-flip">' + flipBin[6] + "</span>" + flipBin[7] + "</div>"
+            + '<div class="cv-lab-cli">' + L("完成 EUI-64：", "Result EUI-64: ") + "<strong>" + fHex + mac.slice(2, 4) + ":" + mac.slice(4, 6) + "FF:FE" + mac.slice(6, 8) + ":" + mac.slice(8, 12) + "</strong></div>";
         }
       };
       lab.querySelectorAll("[data-eui-step]").forEach(function (btn) {
@@ -2513,7 +3209,7 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
         if (out) {
           out.innerHTML =
             '<div class="cv-lab-cli">255.255.255.255 − ' + info.mask + " ＝ <strong>" + info.wildcard + "</strong></div>"
-            + '<div class="cv-lab-cli">ACL 寫法：<code>permit 192.168.1.0 ' + info.wildcard + "</code>（涵蓋 " + info.size + " 個位址）</div>";
+            + '<div class="cv-lab-cli">' + L("ACL 寫法：", "ACL syntax: ") + "<code>permit 192.168.1.0 " + info.wildcard + "</code>（" + info.size + L(" 個位址", " addresses") + "）</div>";
         }
       };
       lab.querySelectorAll("[data-wc-p]").forEach(function (btn) {
@@ -2570,77 +3266,78 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
     siblingBuilding = true;
     var byVisDeck = {};
     var byVis = {};
-    var byDeck = {};
     var byId = {};
     for (var i = 0; i < all.length; i++) {
       var card = all[i];
       if (!card || !card.id) continue;
       var v = resolveCardVisual(card, null, null);
-      var rec = { id: card.id, badge: card.badge || card.id, deck: card.deck || "", visId: v.id, ans: clip(stripMd(String(card.ans_zh || card.ans_en || card.topic || "")), 14), card: card };
+      var src = String(card.source || "").toUpperCase() === "JEREMY" ? "JEREMY" : "EXAM";
+      var rec = { id: card.id, deck: card.deck || "", visId: v.id, src: src };
       byId[card.id] = rec;
       var vdKey = v.id + "|" + rec.deck;
       (byVisDeck[vdKey] = byVisDeck[vdKey] || []).push(rec);
       (byVis[v.id] = byVis[v.id] || []).push(rec);
-      (byDeck[rec.deck] = byDeck[rec.deck] || []).push(rec);
     }
-    siblingIndex = { byVisDeck: byVisDeck, byVis: byVis, byDeck: byDeck, byId: byId };
+    siblingIndex = { byVisDeck: byVisDeck, byVis: byVis, byId: byId };
     siblingBuilding = false;
     return siblingIndex;
   }
 
-  function findMicroSiblings(c, vis) {
-    if (!c || !c.id || !vis) return [];
+  function getMicroConceptMatches(c) {
+    if (!c || !c.id) return null;
     var idx = ensureSiblingIndex();
-    if (!idx) return [];
-    var out = [];
-    var seen = {};
+    if (!idx) return null;
+    var rec = idx.byId[c.id];
+    if (!rec) return null;
+    var isGeneric = (rec.visId === "MCQ_CONTRAST" || rec.visId === "CLOZE_CONCEPT_MAP" || rec.visId === "DD_VISUAL");
+    if (isGeneric) return null;
+    var sameIds = [], crossIds = [], seen = {};
     seen[c.id] = 1;
-    var isGeneric = (vis.id === "MCQ_CONTRAST" || vis.id === "CLOZE_CONCEPT_MAP" || vis.id === "DD_VISUAL");
-    var addFrom = function (arr) {
+    var pushFrom = function (arr, targetSrc, dest) {
       if (!arr) return;
-      for (var i = 0; i < arr.length && out.length < 3; i++) {
-        if (!seen[arr[i].id]) { seen[arr[i].id] = 1; out.push(arr[i]); }
+      for (var i = 0; i < arr.length && dest.length < 3; i++) {
+        var r = arr[i];
+        if (!r || seen[r.id] || r.src !== targetSrc) continue;
+        seen[r.id] = 1;
+        dest.push(r.id);
       }
     };
-    if (!isGeneric) {
-      addFrom(idx.byVisDeck[vis.id + "|" + (c.deck || "")]);
-      if (out.length < 3) addFrom(idx.byVis[vis.id]);
-    } else {
-      addFrom(idx.byDeck[c.deck || ""]);
-    }
-    return out;
+    pushFrom(idx.byVisDeck[rec.visId + "|" + rec.deck], rec.src, sameIds);
+    if (sameIds.length < 3) pushFrom(idx.byVis[rec.visId], rec.src, sameIds);
+    pushFrom(idx.byVis[rec.visId], rec.src === "EXAM" ? "JEREMY" : "EXAM", crossIds);
+    return { visId: rec.visId, sameIds: sameIds, crossIds: crossIds };
   }
 
   /* =====================================================================
      11. Renderer & Event Wiring
      ===================================================================== */
+  var lastRawSvgByCard = {};
+
   function renderCardHTML(c, selOrig, optOrder) {
     var vis = resolveCardVisual(c, selOrig, optOrder);
     var dyn = extractDynContext(c);
     var isCloze = /\[\s*\.{2,}\s*\]/.test(String(c.en_q || ""));
     var linkBoxHTML = (!vis.singlePane && !vis.hideLinkBox && isCloze) ? buildCardLinkBoxHTML(c, optOrder) : "";
     var labHTML = buildMicroLabHTML(c, vis);
-    var siblings = findMicroSiblings(c, vis);
+
+    if (c && c.id && vis.svg) {
+      lastRawSvgByCard[c.id] = vis.svg;
+    }
 
     var dynPills = [];
     if (!vis.singlePane) {
-      if (dyn.cidrs.length) dynPills.push("網段：" + dyn.cidrs.join(" / "));
-      else if (dyn.ips.length) dynPills.push("IP：" + dyn.ips.slice(0, 2).join(" · "));
-      if (dyn.v6) dynPills.push("IPv6：" + dyn.v6);
+      if (dyn.cidrs.length) dynPills.push(L("網段：", "CIDR: ") + dyn.cidrs.join(" / "));
+      else if (dyn.ips.length) dynPills.push("IP: " + dyn.ips.slice(0, 2).join(" · "));
+      if (dyn.v6) dynPills.push("IPv6: " + dyn.v6);
       if (dyn.vlan) dynPills.push(dyn.vlan);
-      if (dyn.cli && !(c.cli && String(c.cli).trim())) dynPills.push("指令：" + dyn.cli);
+      if (dyn.cli && !(c.cli && String(c.cli).trim())) dynPills.push("CLI: " + dyn.cli);
     }
 
-    var sibHTML = siblings.length
-      ? '<div class="cv-rel-row">'
-        + '<span class="cv-rel-lbl">🔗 同微觀念：</span>'
-        + siblings.map(function (sb, si) {
-            return '<button type="button" class="cv-rel-pill" data-cv-sib-idx="' + si + '" data-cv-sib-id="' + esc(sb.id) + '" title="點擊浮動預覽此關聯題">'
-              + esc(sb.badge + (sb.ans ? (" · " + sb.ans) : ""))
-              + "</button>";
-          }).join("")
-        + "</div>"
-      : "";
+    var langSegHTML =
+      '<span class="cv-lang-seg" role="group" aria-label="Explanation Language">'
+      + '<button type="button" class="cv-lang-opt' + (activeLang === "zh" ? " active" : "") + '" data-cv-lang="zh">中</button>'
+      + '<button type="button" class="cv-lang-opt' + (activeLang === "en" ? " active" : "") + '" data-cv-lang="en">EN</button>'
+      + "</span>";
 
     var bodyHTML = "";
     var tabsHTML = "";
@@ -2650,9 +3347,9 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
       var curTab = activeTabPref === "ANALOGY" ? "ANALOGY" : "SVG";
       var svgPane =
         '<div class="cv-pane' + (curTab === "SVG" ? " active" : "") + '" data-cv-pane="SVG">'
-        + '<div class="cv-svg-wrap cv-zoomable" role="button" tabindex="0" aria-label="點擊放大檢視圖解">'
+        + '<div class="cv-svg-wrap cv-zoomable" role="button" tabindex="0" aria-label="' + esc(L("點擊放大檢視圖解", "Click to zoom diagram")) + '">'
         + vis.svg
-        + '<span class="cv-zoom-hint">🔍 放大</span>'
+        + '<span class="cv-zoom-hint">' + esc(L("🔍 放大", "🔍 Zoom")) + "</span>"
         + "</div>"
         + labHTML
         + linkBoxHTML
@@ -2667,30 +3364,52 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
       bodyHTML = svgPane + analogyPane;
       tabsHTML =
         '<div class="cv-tabs" role="tablist" aria-label="Explanation View Mode">'
-        + '<button type="button" class="cv-tab' + (curTab === "SVG" ? " active" : "") + '" data-cv-tab="SVG">🎨 本題圖解</button>'
-        + '<button type="button" class="cv-tab' + (curTab === "ANALOGY" ? " active" : "") + '" data-cv-tab="ANALOGY">' + esc(vis.tab2Label || "💡 白話精講") + "</button>"
+        + '<button type="button" class="cv-tab' + (curTab === "SVG" ? " active" : "") + '" data-cv-tab="SVG">' + esc(L("🎨 本題圖解", "🎨 Visual")) + "</button>"
+        + '<button type="button" class="cv-tab' + (curTab === "ANALOGY" ? " active" : "") + '" data-cv-tab="ANALOGY">' + esc(txEn(vis.tab2Label || L("💡 白話精講", "💡 Plain Breakdown"))) + "</button>"
         + "</div>";
     }
 
-    return '<section class="cv-card" data-cv-card-id="' + esc(c.id || "") + '" data-cv-vis-id="' + esc(vis.id || "") + '">'
+    return '<section class="cv-card" data-cv-card-id="' + esc(c.id || "") + '" data-cv-vis-id="' + esc(vis.id || "") + '" data-cv-lang-cur="' + activeLang + '">'
       + '<div class="cv-head">'
       + '<div class="cv-title-wrap">'
-      + '<span class="cv-title">💡 換個方式看懂這題</span>'
-      + '<span class="cv-arch-badge">' + esc(vis.badge) + "</span>"
+      + '<span class="cv-title">' + esc(L("💡 換個方式看懂這題", "💡 Visual Concept Breakdown")) + "</span>"
+      + '<span class="cv-arch-badge">' + esc(txEn(vis.badge)) + "</span>"
       + "</div>"
+      + '<div class="cv-head-right">'
+      + langSegHTML
       + tabsHTML
       + "</div>"
+      + "</div>"
       + bodyHTML
-      + sibHTML
       + '<div class="cv-foot">'
-      + '<span class="cv-foot-hint">' + (vis.singlePane ? "零截斷重點卡 · 100% 離線可用" : "點圖可放大檢視 · 100% 離線可用") + "</span>"
-      + '<button type="button" class="cv-ai-link" data-cv-copy-ai="1">📋 複製圖解提問稿去問 AI (G)</button>'
+      + '<span class="cv-foot-hint">' + esc(vis.singlePane ? L("零截斷重點卡 · 100% 離線可用", "No-truncation focus card · 100% offline") : L("點圖可放大檢視 · 100% 離線可用", "Click diagram to zoom · 100% offline")) + "</span>"
+      + '<button type="button" class="cv-ai-link" data-cv-copy-ai="1">' + esc(L("📋 複製圖解提問稿去問 AI (G)", "📋 Copy Visual AI Prompt (G)")) + "</button>"
       + "</div>"
       + "</section>";
   }
 
   function wireCard(cardEl, c, selOrig, optOrder) {
     if (!cardEl) return;
+    cardEl.querySelectorAll("[data-cv-lang]").forEach(function (btn) {
+      btn.addEventListener("click", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var nextLang = this.getAttribute("data-cv-lang") === "en" ? "en" : "zh";
+        if (nextLang === activeLang) return;
+        activeLang = nextLang;
+        try { localStorage.setItem(LANG_PREF_KEY, nextLang); } catch (err) {}
+        var parent = cardEl.parentNode;
+        if (!parent) return;
+        var wrap = document.createElement("div");
+        wrap.innerHTML = renderCardHTML(c, selOrig, optOrder);
+        var fresh = wrap.firstElementChild;
+        if (fresh) {
+          parent.replaceChild(fresh, cardEl);
+          wireCard(fresh, c, selOrig, optOrder);
+        }
+      });
+    });
+
     cardEl.querySelectorAll("[data-cv-tab]").forEach(function (btn) {
       btn.addEventListener("click", function (e) {
         e.preventDefault();
@@ -2707,15 +3426,19 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
       });
     });
 
-    // Click-to-zoom SVG lightbox
+    // Click-to-zoom SVG lightbox (always uses uncorrupted raw SVG string!)
     var zoomWrap = cardEl.querySelector(".cv-svg-wrap.cv-zoomable");
     if (zoomWrap) {
       var triggerZoom = function (e) {
         e.preventDefault();
         e.stopPropagation();
-        var svgEl = zoomWrap.querySelector("svg");
+        var rawSvg = (c && c.id && lastRawSvgByCard[c.id]) || "";
+        if (!rawSvg) {
+          var svgEl = zoomWrap.querySelector("svg");
+          rawSvg = svgEl ? svgEl.outerHTML : "";
+        }
         var badgeEl = cardEl.querySelector(".cv-arch-badge");
-        if (svgEl) openSvgLightbox(svgEl.outerHTML, (c.badge ? (c.badge + " · ") : "") + (badgeEl ? badgeEl.textContent : "圖解放大"));
+        if (rawSvg) openSvgLightbox(rawSvg, (c.badge ? (c.badge + " · ") : "") + (badgeEl ? badgeEl.textContent : L("圖解放大", "Zoomed Diagram")));
       };
       zoomWrap.addEventListener("click", triggerZoom);
       zoomWrap.addEventListener("keydown", function (e) {
@@ -2725,28 +3448,6 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
 
     // Interactive micro-lab
     wireMicroLab(cardEl);
-
-    // Same-micro-concept sibling pills -> Quick-Peek
-    var sibBtns = cardEl.querySelectorAll("[data-cv-sib-id]");
-    if (sibBtns.length) {
-      var idx = ensureSiblingIndex();
-      var sibCards = [];
-      sibBtns.forEach(function (b) {
-        var sid = b.getAttribute("data-cv-sib-id");
-        if (idx && idx.byId[sid]) sibCards.push(idx.byId[sid].card);
-      });
-      var badgeEl2 = cardEl.querySelector(".cv-arch-badge");
-      var subLabel = "🔗 同微觀念串聯對照（" + (badgeEl2 ? badgeEl2.textContent : "") + "）";
-      sibBtns.forEach(function (b, bi) {
-        b.addEventListener("click", function (e) {
-          e.preventDefault();
-          e.stopPropagation();
-          if (sibCards.length && window.__CCNA_BRIDGE__ && typeof window.__CCNA_BRIDGE__.openPeekCards === "function") {
-            window.__CCNA_BRIDGE__.openPeekCards(sibCards, bi, subLabel);
-          }
-        });
-      });
-    }
 
     var aiLink = cardEl.querySelector("[data-cv-copy-ai]");
     if (aiLink) {
@@ -2819,6 +3520,12 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
     resolveCardVisual: resolveCardVisual,
     buildStepBreakdown: buildStepBreakdown,
     renderCardHTML: renderCardHTML,
+    getMicroConceptMatches: getMicroConceptMatches,
+    getLang: function () { return activeLang; },
+    setLang: function (lang) {
+      activeLang = lang === "en" ? "en" : "zh";
+      try { localStorage.setItem(LANG_PREF_KEY, activeLang); } catch (e) {}
+    },
     mdInline: mdInline,
     mountInStudy: function (colRight, c, selOrig, optOrder) {
       mountInContainer(colRight, c, selOrig, optOrder, "study");
@@ -2826,6 +3533,6 @@ window.__CCNA_START_CONCEPT_VISUALS__ = function () {
     mountInPeek: function (peekBody, c, selOrig, optOrder) {
       mountInContainer(peekBody, c, selOrig, optOrder, "peek");
     },
-    archetypeCount: 31
+    archetypeCount: 49
   };
 };

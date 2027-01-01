@@ -1575,3 +1575,51 @@
   border-color: var(--green-border, var(--green-solid));
   color: var(--green);
 }
+
+/* ---------- 10. Bilingual Concept Visual Toggle & Unified Micro-Concept Pill ---------- */
+.cv-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.cv-lang-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--bg-seg-track, var(--bg-inset));
+  border: 1px solid var(--border);
+}
+.cv-lang-opt {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  line-height: 1.15;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.cv-lang-opt:hover {
+  color: var(--text);
+}
+.cv-lang-opt.active {
+  background: var(--accent-soft);
+  color: var(--accent-text, var(--accent));
+}
+.rel-micro-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.63rem;
+  font-weight: 800;
+  background: var(--accent-soft);
+  color: var(--accent-text, var(--accent));
+  border: 1px solid var(--accent-border, var(--accent));
+}
