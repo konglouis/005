@@ -95,6 +95,9 @@ window.__CCNA_START_MOBILE_UX__ = function () {
     clearSettleClass();
     curOffset = 0;
     subH = 0;
+    lastY = Math.max(0, window.scrollY || window.pageYOffset || 0);
+    dirAcc = 0;
+    lastDir = 0;
     document.documentElement.style.removeProperty("--mob-header-total");
     if (subbarsEl) {
       subbarsEl.style.transform = "";
@@ -123,6 +126,9 @@ window.__CCNA_START_MOBILE_UX__ = function () {
   function expandMobileHeader(animate) {
     var vw = window.innerWidth || 1024;
     clearSettleTimer();
+    lastY = Math.max(0, window.scrollY || window.pageYOffset || 0);
+    dirAcc = 0;
+    lastDir = 0;
     if (vw > 820 || !subbarsEl || !subbarsClip) {
       document.body.classList.remove("nav-compact");
       return;

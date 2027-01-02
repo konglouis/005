@@ -2292,10 +2292,73 @@ window.__CCNA_START_APP__ = function () {
     if (qab) qab.setAttribute("aria-expanded", "false");
   }
 
+  function positionModePicker(pop, triggerBtn) {
+    if (!pop || !triggerBtn) return;
+    if (window.innerWidth <= 640) {
+      pop.style.left = "";
+      pop.style.right = "";
+      pop.style.transformOrigin = "";
+      return;
+    }
+    var bar = pop.closest ? pop.closest(".whisper-bar") : null;
+    if (!bar) return;
+    var barRect = bar.getBoundingClientRect();
+    var btnRect = triggerBtn.getBoundingClientRect();
+    var popW = pop.offsetWidth || (pop.classList.contains("ws-picker-qa") ? 310 : 350);
+    if (barRect.width > 0 && popW > barRect.width) popW = barRect.width;
+    var idealLeft = (btnRect.right - barRect.left) - popW;
+    var maxLeft = Math.max(0, barRect.width - popW);
+    var left = Math.max(0, Math.min(idealLeft, maxLeft));
+    var originX = Math.max(16, Math.min(popW - 16, Math.round((btnRect.left + btnRect.width / 2 - barRect.left) - left)));
+    pop.style.left = Math.round(left) + "px";
+    pop.style.right = "auto";
+    pop.style.transformOrigin = originX + "px top";
+  }
+
+  function getCardsForTargetScope(sc) {
+    var all = getAllCards();
+    if (sc && sc.type === "WEEK") return all.filter(function (c) { return c.week === sc.value; });
+    if (sc && sc.type === "DAY") return all.filter(function (c) { return c.deck === sc.value; });
+    return getLibraryCards(all);
+  }
+
+  function getModePickerTargetScope() {
+    if (activeScope && (activeScope.type === "WEEK" || activeScope.type === "DAY")) {
+      return { scope: activeScope, isSpecial: false };
+    }
+    var cand = (lastRegularScope && (lastRegularScope.type === "WEEK" || lastRegularScope.type === "DAY"))
+      ? lastRegularScope
+      : null;
+    if (!cand || getCardsForTargetScope(cand).length === 0) {
+      var visWeeks = getVisibleWeeks();
+      cand = { type: "WEEK", value: (visWeeks && visWeeks.length) ? visWeeks[0].id : "W1" };
+    }
+    return { scope: cand, isSpecial: true };
+  }
+
+  function getTargetScopeLabel(sc) {
+    if (!sc) return "W1";
+    if (sc.type === "WEEK") {
+      for (var i = 0; i < WEEKS_TREE.length; i++) {
+        if (WEEKS_TREE[i].id === sc.value) return WEEKS_TREE[i].num || sc.value;
+      }
+      return sc.value;
+    }
+    if (sc.type === "DAY") {
+      for (var wi = 0; wi < WEEKS_TREE.length; wi++) {
+        var wk = WEEKS_TREE[wi];
+        for (var di = 0; di < wk.days.length; di++) {
+          if (wk.days[di].id === sc.value) return wk.days[di].day || sc.value;
+        }
+      }
+      return sc.value;
+    }
+    return sc.value || "目前範圍";
+  }
+
   function syncModePickerCounts() {
-    var base = (activeScope.type === "SMART" || activeScope.type === "CUSTOM_LIST")
-      ? getScopeCards()
-      : getScopeCards();
+    var targetInfo = getModePickerTargetScope();
+    var base = getCardsForTargetScope(targetInfo.scope);
     var now = Date.now();
     var dueReviewCnt = 0, newCnt = 0, wrongCnt = 0, correctCnt = 0;
     base.forEach(function (c) {
@@ -2319,9 +2382,13 @@ window.__CCNA_START_APP__ = function () {
     if (elCram) elCram.textContent = base.length + " 題";
     if (elWrong) elWrong.textContent = wrongCnt + " 題";
     if (elCorrect) elCorrect.textContent = correctCnt + " 題";
-    if (elScope) elScope.textContent = "共 " + base.length + " 題";
+    if (elScope) {
+      elScope.textContent = targetInfo.isSpecial
+        ? ("將切回 " + getTargetScopeLabel(targetInfo.scope) + " · 共 " + base.length + " 題")
+        : ("共 " + base.length + " 題");
+    }
     document.querySelectorAll("[data-pick-qmode]").forEach(function (b) {
-      b.classList.toggle("active", b.getAttribute("data-pick-qmode") === activeQueueMode);
+      b.classList.toggle("active", !targetInfo.isSpecial && b.getAttribute("data-pick-qmode") === activeQueueMode);
     });
     document.querySelectorAll("[data-pick-qa]").forEach(function (b) {
       var val = b.getAttribute("data-pick-qa");
@@ -2598,7 +2665,7 @@ window.__CCNA_START_APP__ = function () {
     document.getElementById("inlineQaDot").style.background = db.qaTogether ? "var(--green-solid)" : "var(--accent)";
     document.getElementById("inlineQaLbl").textContent = window.innerWidth <= 640
       ? (db.qaTogether ? "📖 速讀" : "🎯 測驗")
-      : (db.qaTogether ? "📖 速讀模式（題解同顯）" : "🎯 測驗模式（先答再看解）");
+      : (db.qaTogether ? "📖 速讀模式" : "🎯 測驗模式");
     syncModePickerCounts();
   }
 
@@ -5529,7 +5596,7 @@ window.__CCNA_START_APP__ = function () {
   document.getElementById("themeToggleBtn").addEventListener("click", function () { isDark = !isDark; try { localStorage.setItem(THEME_KEY, isDark ? "dark" : "light"); } catch (e) {} applyTheme(); });
 
   var sBtn = document.getElementById("settingsBtn"), sPop = document.getElementById("settingsPop");
-  sBtn.addEventListener("click", function (e) { e.stopPropagation(); sPop.classList.toggle("open"); });
+  sBtn.addEventListener("click", function (e) { e.stopPropagation(); closeAllModePickers(); sPop.classList.toggle("open"); });
   document.getElementById("closeSettingsBtn").addEventListener("click", function () { sPop.classList.remove("open"); });
   function applyPickedQueueMode(m) {
     if (!m || !QUEUE_MODE_META[m]) return;
@@ -5537,9 +5604,7 @@ window.__CCNA_START_APP__ = function () {
     closeAllModePickers();
     activeQueueMode = m;
     if (activeScope.type === "SMART" || activeScope.type === "CUSTOM_LIST") {
-      var fallback = (lastRegularScope && (lastRegularScope.type === "WEEK" || lastRegularScope.type === "DAY"))
-        ? lastRegularScope
-        : { type: "WEEK", value: "W1" };
+      var fallback = getModePickerTargetScope().scope;
       activeScope = { type: fallback.type, value: fallback.value };
       if (fallback.type === "WEEK") expandedWeeks[fallback.value] = true;
     }
@@ -5573,6 +5638,7 @@ window.__CCNA_START_APP__ = function () {
     sPop.classList.remove("open");
     if (willOpen) {
       syncModePickerCounts();
+      positionModePicker(pop, this);
       pop.classList.add("open");
       this.setAttribute("aria-expanded", "true");
     }
@@ -5593,6 +5659,7 @@ window.__CCNA_START_APP__ = function () {
     document.querySelectorAll(".mg-metric-card.is-highlighted").forEach(function (el) { el.classList.remove("is-highlighted"); });
   }
   document.getElementById("modeGuideBtn").addEventListener("click", function () {
+    closeAllModePickers();
     var p = document.getElementById("modeGuidePanel");
     var open = !p.classList.contains("open");
     p.classList.toggle("open", open);
@@ -5611,6 +5678,7 @@ window.__CCNA_START_APP__ = function () {
   });
   document.querySelectorAll(".ws-metric-btn[data-metric]").forEach(function (btn) {
     btn.addEventListener("click", function () {
+      closeAllModePickers();
       var key = this.getAttribute("data-metric");
       var p = document.getElementById("modeGuidePanel");
       var gb = document.getElementById("modeGuideBtn");
@@ -5680,6 +5748,7 @@ window.__CCNA_START_APP__ = function () {
     sPop.classList.remove("open");
     if (willOpen) {
       syncModePickerCounts();
+      positionModePicker(pop, this);
       pop.classList.add("open");
       this.setAttribute("aria-expanded", "true");
     }
@@ -12684,24 +12753,6 @@ window.__CCNA_START_APP__ = function () {
 
         var oldPill = wbBar.querySelector(".wb-grad-rule-pill");
         if (oldPill) oldPill.remove();
-        var statsPillsRow = wbBar.querySelector(".wb-stats-pills");
-        if (statsPillsRow && !document.getElementById("wbRuleToggleBtn")) {
-          var rtBtn = document.createElement("button");
-          rtBtn.type = "button";
-          rtBtn.id = "wbRuleToggleBtn";
-          rtBtn.className = "meta-pill wb-rule-toggle-btn" + (wbRuleExpanded ? " open" : "");
-          rtBtn.setAttribute("aria-expanded", wbRuleExpanded ? "true" : "false");
-          rtBtn.textContent = "🎓 門檻 " + tgt + "次 " + (wbRuleExpanded ? "▴" : "▾");
-          statsPillsRow.appendChild(rtBtn);
-          rtBtn.addEventListener("click", function () {
-            wbRuleExpanded = !wbRuleExpanded;
-            this.classList.toggle("open", wbRuleExpanded);
-            this.setAttribute("aria-expanded", wbRuleExpanded ? "true" : "false");
-            this.textContent = "🎓 門檻 " + getWrongGradTarget() + "次 " + (wbRuleExpanded ? "▴" : "▾");
-            var rp = wbBar.querySelector(".wb-grad-rule-pill");
-            if (rp) rp.classList.toggle("is-open", wbRuleExpanded);
-          });
-        }
         var rPill = document.createElement("div");
         rPill.className = "wb-grad-rule-pill" + (wbRuleExpanded ? " is-open" : "");
         rPill.style.width = "100%";
@@ -12720,9 +12771,45 @@ window.__CCNA_START_APP__ = function () {
         });
       }
 
+      var heroTitleWrap = document.querySelector("#tab-wrong .hero-head > div:first-child");
+      var rtBtn = document.getElementById("wbRuleToggleBtn");
+      if (heroTitleWrap && !rtBtn) {
+        rtBtn = document.createElement("button");
+        rtBtn.type = "button";
+        rtBtn.id = "wbRuleToggleBtn";
+        rtBtn.className = "meta-pill wb-rule-toggle-btn";
+        var heroH1 = heroTitleWrap.querySelector(".hero-h1");
+        if (heroH1 && heroH1.nextSibling) heroTitleWrap.insertBefore(rtBtn, heroH1.nextSibling);
+        else heroTitleWrap.appendChild(rtBtn);
+      }
+      if (rtBtn) {
+        if (!rtBtn.dataset.wired) {
+          rtBtn.dataset.wired = "1";
+          rtBtn.addEventListener("click", function () {
+            wbRuleExpanded = !wbRuleExpanded;
+            this.classList.toggle("open", wbRuleExpanded);
+            this.setAttribute("aria-expanded", wbRuleExpanded ? "true" : "false");
+            this.textContent = "🎓 門檻 " + getWrongGradTarget() + "次 " + (wbRuleExpanded ? "▴" : "▾");
+            var rp = document.querySelector("#wbSummaryHost .wb-grad-rule-pill");
+            if (rp) rp.classList.toggle("is-open", wbRuleExpanded);
+          });
+        }
+        rtBtn.hidden = !wbBar;
+        rtBtn.classList.toggle("open", wbRuleExpanded);
+        rtBtn.setAttribute("aria-expanded", wbRuleExpanded ? "true" : "false");
+        rtBtn.textContent = "🎓 門檻 " + tgt + "次 " + (wbRuleExpanded ? "▴" : "▾");
+      }
+
       var wbMode = getListView("wrong");
       var togAllAnsBtn = document.getElementById("wbToggleAllAnsBtn");
-      if (togAllAnsBtn) togAllAnsBtn.style.display = (wbMode === "LIST") ? "none" : "";
+      if (togAllAnsBtn) {
+        togAllAnsBtn.style.display = (wbMode === "LIST") ? "none" : "";
+        if (wbMode !== "LIST") {
+          togAllAnsBtn.textContent = window.innerWidth <= 640
+            ? (wbAllExpanded ? "📖 收合全解" : "📖 展開全解")
+            : (wbAllExpanded ? "📖 全部收合詳解" : "📖 全部展開詳解（速讀模式）");
+        }
+      }
 
       // Add live graduation progress badge (e.g., 通關 0/3 · 1/3 · 2/3) to every active wrong card
       // + UX #2: "🏁 差 1 次畢業 (N)" fast filter chip & one-tap harvest drill
@@ -12832,6 +12919,7 @@ window.__CCNA_START_APP__ = function () {
             if (sEl) sEl.value = "";
             wbTypeFilter = "ALL";
             wbNearGradOnly = false;
+            wbShowResolved = false;
             wbResSelectedGroup = "ALL";
             renderWrongBook();
           });
@@ -12841,7 +12929,7 @@ window.__CCNA_START_APP__ = function () {
           || (wbFilterSearch || "").trim()
           || wbTypeFilter !== "ALL"
           || wbNearGradOnly
-          || (wbShowResolved && wbResSelectedGroup !== "ALL")
+          || wbShowResolved
         );
         wbResetBtn.style.display = wbHasActiveFlt ? "inline-flex" : "none";
 
@@ -14351,9 +14439,13 @@ window.__CCNA_START_APP__ = function () {
         if (isMob) {
           el.textContent = db.qaTogether ? "📖 速讀" : "🎯 測驗";
         } else {
-          el.textContent = db.qaTogether ? "📖 速讀模式（題解同顯）" : "🎯 測驗模式（先答再看解）";
+          el.textContent = db.qaTogether ? "📖 速讀模式" : "🎯 測驗模式";
         }
       }
+      var openQm = document.getElementById("queueModePicker");
+      if (openQm && openQm.classList.contains("open")) positionModePicker(openQm, document.getElementById("inlineQueueBtn"));
+      var openQa = document.getElementById("qaModePicker");
+      if (openQa && openQa.classList.contains("open")) positionModePicker(openQa, document.getElementById("inlineQaToggle"));
       var s15 = document.getElementById("smart15Btn");
       if (s15) s15.textContent = isMob ? "⚡ 15題" : "⚡ 15題閃電局";
       var iu = document.getElementById("inlineUndoBtn");
@@ -14416,7 +14508,7 @@ window.__CCNA_START_APP__ = function () {
           db.qaTogether = savedQa;
         }
         var qaLblEl = document.getElementById("inlineQaLbl");
-        if (qaLblEl && savedQa) qaLblEl.textContent = "📖 速讀模式";
+        if (qaLblEl && savedQa) qaLblEl.textContent = window.innerWidth <= 640 ? "📖 速讀" : "📖 速讀模式";
       } else {
         prevRenderStudyPerf();
         applyResponsiveQaLabel();
