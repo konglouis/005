@@ -2296,7 +2296,62 @@ body.modal-open .sel-float-bar {
   transform: translateY(0) scale(1);
 }
 body.dock-open .mob-top-pill {
-  bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(144px + env(safe-area-inset-bottom, 0px));
+}
+/* Exam-Aware SRS Status Micro-Pill & Preset Controls */
+.dock-srs-hint {
+  display: table;
+  margin: 0 auto 5px;
+  max-width: calc(100% - 16px);
+  padding: 2.5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-glass-dock);
+  color: var(--text-2);
+  font-size: 0.67rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  backdrop-filter: blur(18px) saturate(185%);
+  -webkit-backdrop-filter: blur(18px) saturate(185%);
+  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.25);
+}
+.dock-srs-hint:empty { display: none; }
+.dock-srs-hint.is-early {
+  color: var(--amber);
+  border-color: var(--amber-border);
+  background: var(--amber-bg);
+}
+.srs-explain-card {
+  font-size: 0.7rem;
+  line-height: 1.45;
+  margin-bottom: 6px;
+}
+.srs-stats-preset-wrap {
+  margin-top: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+#statsSrsPresetSeg {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  padding: 2px;
+}
+#statsSrsPresetSeg .seg-btn {
+  padding: 5px 4px;
+  font-size: 0.72rem;
+  text-align: center;
+  white-space: nowrap;
+}
+.srs-stats-note {
+  font-size: 0.69rem;
+  color: var(--muted);
+  line-height: 1.4;
 }
 body.modal-open .mob-top-pill {
   opacity: 0 !important; pointer-events: none !important;
@@ -3225,7 +3280,7 @@ mark.twin-diff-b {
     transform: translate(-50%, 0);
   }
   body.dock-open .toast {
-    bottom: calc(114px + env(safe-area-inset-bottom, 0px)) !important;
+    bottom: calc(188px + env(safe-area-inset-bottom, 0px)) !important;
   }
   body.nav-compact .toast {
     top: auto !important;

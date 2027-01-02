@@ -1213,6 +1213,8 @@ window.__CCNA_START_APP__ = function () {
     examHistory: [],
     examDate: "",
     goalPerDay: 30,
+    srsPreset: "STANDARD",
+    srsExamCompress: true,
     coachUpdatedAt: 0,
     vocab: {},
     vocabDeleted: {},
@@ -1331,6 +1333,8 @@ window.__CCNA_START_APP__ = function () {
         db.examHistory = Array.isArray(p.examHistory) ? p.examHistory : [];
         db.examDate = typeof p.examDate === "string" ? p.examDate : "";
         db.goalPerDay = Math.max(5, Math.min(300, Number(p.goalPerDay) || 30));
+        db.srsPreset = (p.srsPreset === "SPRINT" || p.srsPreset === "STANDARD" || p.srsPreset === "LONG") ? p.srsPreset : "STANDARD";
+        db.srsExamCompress = (p.srsExamCompress !== false);
         db.coachUpdatedAt = Number(p.coachUpdatedAt) || 0;
         db.vocab = (p.vocab && typeof p.vocab === "object") ? p.vocab : {};
         db.vocabDeleted = (p.vocabDeleted && typeof p.vocabDeleted === "object") ? p.vocabDeleted : {};
@@ -1997,42 +2001,189 @@ window.__CCNA_START_APP__ = function () {
     }
   }
 
-  function computeSM2(p, rating) {
-    var ef = p.ef || 2.5, reps = p.reps || 0, interval = p.interval || 0, lapses = p.lapses || 0, state = p.state || "new";
-    if (rating === 1) { reps = 0; lapses += 1; interval = 1 / 1440; ef = Math.max(1.3, ef - 0.2); state = "learning"; }
-    else if (rating === 2) {
-      if (reps === 0) { interval = 6 / 1440; state = "learning"; }
-      else { interval = Math.max(1, Math.round(interval * 1.2)); state = interval >= 21 ? "mastered" : "review"; }
-      ef = Math.max(1.3, ef - 0.15);
-    } else if (rating === 3) {
-      reps += 1;
-      if (reps === 1) { interval = 10 / 1440; state = "learning"; }
-      else if (reps === 2) { interval = 1; state = "review"; }
-      else if (reps === 3) { interval = 6; state = "review"; }
-      else { interval = Math.max(1, Math.round(interval * ef)); state = interval >= 21 ? "mastered" : "review"; }
-    } else if (rating === 4) {
-      reps += 1;
-      if (reps === 1) interval = 4;
-      else if (reps === 2) interval = 7;
-      else interval = Math.max(4, Math.round(interval * ef * 1.3));
-      ef = ef + 0.15;
-      state = interval >= 21 ? "mastered" : "review";
+  var SRS_PRESETS = {
+    SPRINT: {
+      id: "SPRINT",
+      name: "🔥 考前衝刺",
+      short: "考前衝刺",
+      desc: "1–3 週內考試 · 階梯 1d→2d→4d→7d（上限 7 天）",
+      goodSteps: [1, 2, 4, 7],
+      easySteps: [2, 4, 6, 7],
+      hardMax: 2,
+      maxInterval: 7,
+      masteredDays: 7,
+      masteredReps: 3,
+      goodMult: 1.5,
+      easyMult: 1.8
+    },
+    STANDARD: {
+      id: "STANDARD",
+      name: "🎯 標準備考",
+      short: "標準備考",
+      desc: "1–2 個月備考 · 階梯 1d→3d→7d→14d（上限 21 天）",
+      goodSteps: [1, 3, 7, 14, 21],
+      easySteps: [3, 7, 14, 21],
+      hardMax: 3,
+      maxInterval: 21,
+      masteredDays: 14,
+      masteredReps: 3,
+      goodMult: 1.8,
+      easyMult: 2.2
+    },
+    LONG: {
+      id: "LONG",
+      name: "🌱 長期記憶",
+      short: "長期記憶",
+      desc: "考期 > 2 個月 · 階梯 1d→4d→10d→21d→30d（上限 45 天）",
+      goodSteps: [1, 4, 10, 21, 30, 45],
+      easySteps: [4, 10, 21, 30, 45],
+      hardMax: 5,
+      maxInterval: 45,
+      masteredDays: 21,
+      masteredReps: 3,
+      goodMult: 2.1,
+      easyMult: 2.6
     }
-    var nowTs = Date.now();
+  };
+
+  function getEffectiveSrsConfig() {
+    var cfg = SRS_PRESETS[db.srsPreset] || SRS_PRESETS.STANDARD;
+    var maxI = cfg.maxInterval;
+    var examCompressed = false;
+    var daysLeft = null;
+    if (db.srsExamCompress !== false && db.examDate) {
+      var targetMs = new Date(db.examDate + "T23:59:59").getTime();
+      if (!isNaN(targetMs)) {
+        daysLeft = Math.ceil((targetMs - Date.now()) / DAY_MS);
+        if (daysLeft >= 1) {
+          var examCap = Math.max(1, Math.min(maxI, daysLeft <= 2 ? 1 : Math.floor(daysLeft * 0.5)));
+          if (examCap < maxI) {
+            maxI = examCap;
+            examCompressed = true;
+          }
+        }
+      }
+    }
     return {
-      state: state, ef: Math.round(ef * 100) / 100, interval: interval, reps: reps, lapses: lapses,
-      due: nowTs + Math.round(interval * DAY_MS), lastReview: nowTs,
-      againCnt: (p.againCnt || 0) + (rating === 1 ? 1 : 0),
-      hardCnt: (p.hardCnt || 0) + (rating === 2 ? 1 : 0),
-      goodCnt: (p.goodCnt || 0) + (rating === 3 ? 1 : 0),
-      easyCnt: (p.easyCnt || 0) + (rating === 4 ? 1 : 0)
+      preset: cfg,
+      maxInterval: maxI,
+      hardMax: Math.min(cfg.hardMax, maxI),
+      masteredDays: Math.min(cfg.masteredDays, maxI),
+      masteredReps: cfg.masteredReps,
+      examCompressed: examCompressed,
+      daysLeft: daysLeft
+    };
+  }
+
+  function startOfStudyDayMs(ts) {
+    var dt = new Date(ts);
+    if (dt.getHours() < 4) dt.setDate(dt.getDate() - 1);
+    dt.setHours(4, 0, 0, 0);
+    return dt.getTime();
+  }
+
+  function computeDueTimestamp(intervalDays, nowTs) {
+    if (intervalDays < 1) return nowTs + Math.round(intervalDays * DAY_MS);
+    return startOfStudyDayMs(nowTs) + Math.max(1, Math.round(intervalDays)) * DAY_MS;
+  }
+
+  function isEarlyNonDueReview(p, nowTs) {
+    if (!p || p.state === "new" || p.state === "learning") return false;
+    var iv = Number(p.interval) || 0;
+    var due = Number(p.due) || 0;
+    if (iv < 1 || due <= nowTs) return false;
+    var lastRev = Number(p.lastReview) || 0;
+    var elapsed = nowTs - lastRev;
+    var minGap = Math.max(12 * 3600000, iv * 0.5 * DAY_MS);
+    return elapsed >= 0 && elapsed < minGap;
+  }
+
+  function computeSM2(p, rating) {
+    var eff = getEffectiveSrsConfig();
+    var cfg = eff.preset;
+    var maxI = eff.maxInterval;
+    var ef = (p && typeof p.ef === "number") ? p.ef : 2.5;
+    var reps = Number(p && p.reps) || 0;
+    var curI = Number(p && p.interval) || 0;
+    var lapses = Number(p && p.lapses) || 0;
+    var state = (p && p.state) || "new";
+    var nowTs = Date.now();
+    var earlyKeep = false;
+    var keptDue = 0;
+    var interval = curI;
+
+    function calcGoodInterval(nextReps, prevI) {
+      var stepI = (nextReps - 1 < cfg.goodSteps.length)
+        ? cfg.goodSteps[nextReps - 1]
+        : Math.round(Math.max(prevI, cfg.goodSteps[cfg.goodSteps.length - 1]) * cfg.goodMult);
+      if (prevI >= 1 && stepI <= prevI) {
+        stepI = Math.max(prevI + 1, Math.round(prevI * cfg.goodMult));
+      }
+      return Math.max(1, Math.min(maxI, stepI));
+    }
+
+    if (rating === 1) {
+      reps = 0;
+      lapses += 1;
+      interval = 10 / 1440;
+      ef = Math.max(1.3, ef - 0.2);
+      state = "learning";
+    } else if (rating === 2) {
+      ef = Math.max(1.3, ef - 0.15);
+      state = "learning";
+      if (curI < 1) {
+        interval = 0.5;
+      } else {
+        interval = Math.max(1, Math.min(eff.hardMax, Math.round(curI * 0.55)));
+      }
+    } else if (rating === 3) {
+      if (isEarlyNonDueReview(p, nowTs)) {
+        earlyKeep = true;
+        interval = Math.min(maxI, Math.max(1, Math.round(curI)));
+        keptDue = Math.min(Number(p.due), computeDueTimestamp(maxI, nowTs));
+        state = (interval >= eff.masteredDays && reps >= eff.masteredReps) ? "mastered" : "review";
+      } else {
+        reps += 1;
+        interval = calcGoodInterval(reps, curI);
+        state = (interval >= eff.masteredDays && reps >= eff.masteredReps) ? "mastered" : "review";
+      }
+    } else if (rating === 4) {
+      if (isEarlyNonDueReview(p, nowTs)) {
+        earlyKeep = true;
+        interval = Math.min(maxI, Math.max(1, Math.round(curI)));
+        keptDue = Math.min(Number(p.due), computeDueTimestamp(maxI, nowTs));
+        state = (interval >= eff.masteredDays && reps >= Math.max(2, eff.masteredReps - 1)) ? "mastered" : "review";
+      } else {
+        reps += 1;
+        ef = Math.min(2.8, ef + 0.15);
+        var goodI = calcGoodInterval(reps, curI);
+        var easyStep = cfg.easySteps[Math.min(reps - 1, cfg.easySteps.length - 1)];
+        interval = Math.min(maxI, Math.max(easyStep, goodI < maxI ? (goodI + 1) : maxI));
+        state = (interval >= eff.masteredDays && reps >= Math.max(2, eff.masteredReps - 1)) ? "mastered" : "review";
+      }
+    }
+
+    var due = earlyKeep ? keptDue : computeDueTimestamp(interval, nowTs);
+    return {
+      state: state,
+      ef: Math.round(ef * 100) / 100,
+      interval: interval,
+      reps: reps,
+      lapses: lapses,
+      due: due,
+      lastReview: nowTs,
+      againCnt: ((p && p.againCnt) || 0) + (rating === 1 ? 1 : 0),
+      hardCnt: ((p && p.hardCnt) || 0) + (rating === 2 ? 1 : 0),
+      goodCnt: ((p && p.goodCnt) || 0) + (rating === 3 ? 1 : 0),
+      easyCnt: ((p && p.easyCnt) || 0) + (rating === 4 ? 1 : 0),
+      earlyKeep: earlyKeep
     };
   }
 
   function formatInterval(days) {
     if (days < 1 / 24) return Math.max(1, Math.round(days * 1440)) + "m";
     if (days < 1) return Math.round(days * 24) + "h";
-    if (days < 30) return Math.round(days) + "d";
+    if (days < 60) return Math.round(days) + "d";
     return (days / 30).toFixed(1) + "mo";
   }
 
@@ -2396,6 +2547,21 @@ window.__CCNA_START_APP__ = function () {
     document.querySelectorAll("#prefFontSizeSeg [data-fsize]").forEach(function (b) {
       b.classList.toggle("active", b.getAttribute("data-fsize") === (db.fontSize || "md"));
     });
+    var effSrs = getEffectiveSrsConfig();
+    document.querySelectorAll("#prefSrsPresetSeg [data-srspreset]").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-srspreset") === effSrs.preset.id);
+    });
+    var ecSw = document.getElementById("prefExamCompress");
+    if (ecSw) ecSw.classList.toggle("on", db.srsExamCompress !== false);
+    var srsExp = document.getElementById("srsPresetExplain");
+    if (srsExp) {
+      var capLine = effSrs.examCompressed
+        ? '<div class="me-fit">📅 距離考試剩 ' + effSrs.daysLeft + ' 天 → 已自動將最大複習間隔壓縮為 <b>' + effSrs.maxInterval + ' 天</b></div>'
+        : '<div class="me-fit">自然日凌晨 04:00 換日 · 同日提前重刷不膨脹 · Hard 縮短間隔不升級已精熟</div>';
+      srsExp.innerHTML = '<div class="me-head">' + effSrs.preset.name + '（上限 ' + effSrs.maxInterval + ' 天）</div>'
+        + '<div>' + effSrs.preset.desc + '</div>'
+        + capLine;
+    }
     document.querySelectorAll(".qmode").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-qmode") === activeQueueMode); });
     document.querySelectorAll("[data-mg-qmode]").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-mg-qmode") === activeQueueMode); });
 
@@ -2442,14 +2608,29 @@ window.__CCNA_START_APP__ = function () {
 
     var p = getCardProg(currentCard.id);
     var es = getErrorStats(currentCard.id);
+    var eff = getEffectiveSrsConfig();
+    var nowDock = Date.now();
+    var isEarly = isEarlyNonDueReview(p, nowDock);
+    var hintEl = document.getElementById("dockSrsHint");
+    if (hintEl) {
+      if (p.state === "new") {
+        hintEl.textContent = "🆕 新題 · " + eff.preset.name + "（上限 " + eff.maxInterval + "d" + (eff.examCompressed ? " · 考前壓縮" : "") + "）";
+      } else if (isEarly) {
+        var remD = Math.max(1, Math.ceil((p.due - nowDock) / DAY_MS));
+        hintEl.textContent = "🛡️ 尚未到期（還有 " + remD + "d）· 按熟悉／秒殺將維持原排程不膨脹";
+      } else {
+        hintEl.textContent = "📅 目前間隔 " + formatInterval(p.interval || (10 / 1440)) + " · 連對 " + (p.reps || 0) + " 次 · " + eff.preset.short + (eff.examCompressed ? ("（考前≤" + eff.maxInterval + "d）") : ("（上限 " + eff.maxInterval + "d）"));
+      }
+      hintEl.classList.toggle("is-early", isEarly);
+    }
     var p1 = computeSM2(p, 1), p2 = computeSM2(p, 2), p3 = computeSM2(p, 3), p4 = computeSM2(p, 4);
     var uBtn = document.getElementById("dockUndoBtn");
     if (uBtn) uBtn.disabled = !lastRatingUndo;
     grid.innerHTML =
-      '<button type="button" class="rate-pill rp-1" data-rate="1" title="答錯或不會（快捷鍵 1）：納入錯題追蹤並重練"><span class="rn">Again 重來' + (es.again ? (' ·' + es.again) : '') + '</span><span class="ri">' + formatInterval(p1.interval) + '</span></button>'
-      + '<button type="button" class="rate-pill rp-2" data-rate="2" title="猶豫才答對（快捷鍵 2）：納入弱點追蹤並較早複習"><span class="rn">Hard 困難' + (es.hard ? (' ·' + es.hard) : '') + '</span><span class="ri">' + formatInterval(p2.interval) + '</span></button>'
-      + '<button type="button" class="rate-pill rp-3" data-rate="3" title="正常答對（快捷鍵 3）：依 SM-2 拉長間隔"><span class="rn">Good 熟悉</span><span class="ri">' + formatInterval(p3.interval) + '</span></button>'
-      + '<button type="button" class="rate-pill rp-4" data-rate="4" title="一看就會（快捷鍵 4）：大幅延長複習間隔"><span class="rn">Easy 秒殺</span><span class="ri">' + formatInterval(p4.interval) + '</span></button>';
+      '<button type="button" class="rate-pill rp-1" data-rate="1" title="答錯或不會（快捷鍵 1）：重設為學習中 10 分鐘後重練"><span class="rn">Again 重來' + (es.again ? (' ·' + es.again) : '') + '</span><span class="ri">' + formatInterval(p1.interval) + '</span></button>'
+      + '<button type="button" class="rate-pill rp-2" data-rate="2" title="猶豫或困難（快捷鍵 2）：縮短間隔並保留於學習中強化"><span class="rn">Hard 困難' + (es.hard ? (' ·' + es.hard) : '') + '</span><span class="ri">' + formatInterval(p2.interval) + '</span></button>'
+      + '<button type="button" class="rate-pill rp-3" data-rate="3" title="正常答對（快捷鍵 3）：依備考節奏拉長間隔"><span class="rn">Good 熟悉</span><span class="ri">' + (p3.earlyKeep ? ('維持 ' + formatInterval(p3.interval)) : formatInterval(p3.interval)) + '</span></button>'
+      + '<button type="button" class="rate-pill rp-4" data-rate="4" title="一看就會（快捷鍵 4）：比熟悉更長間隔（不超過上限）"><span class="rn">Easy 秒殺</span><span class="ri">' + (p4.earlyKeep ? ('維持 ' + formatInterval(p4.interval)) : formatInterval(p4.interval)) + '</span></button>';
     grid.querySelectorAll("[data-rate]").forEach(function (btn) {
       btn.addEventListener("click", function () { rateCurrent(Number(this.getAttribute("data-rate"))); });
     });
@@ -3367,6 +3548,8 @@ window.__CCNA_START_APP__ = function () {
       prevRoundStats: JSON.parse(JSON.stringify(roundStats))
     };
     var nextP = computeSM2(prev, rating);
+    var wasEarlyKeep = Boolean(nextP.earlyKeep);
+    delete nextP.earlyKeep;
     var prevStreak = Number(prev.streakGood) || 0;
     var graduatedMsg = "";
     if (rating >= 3) {
@@ -3390,7 +3573,7 @@ window.__CCNA_START_APP__ = function () {
     var es = getErrorStats(c.id);
     var names = ["", "Again", "Hard", "Good", "Easy"];
     var isDueMode = (activeQueueMode === "DUE" && activeScope.type !== "SMART" && activeScope.type !== "CUSTOM_LIST");
-    var baseToast = graduatedMsg || (c.badge + " · " + names[rating] + " (錯誤率 " + es.pct + "%)");
+    var baseToast = graduatedMsg || (c.badge + " · " + names[rating] + (wasEarlyKeep ? ("（未到期 · 維持 " + formatInterval(nextP.interval) + "）") : (" · 下次 " + formatInterval(nextP.interval))) + " (錯誤率 " + es.pct + "%)");
 
     if (isDueMode && rating >= 3) {
       queue.splice(queueIdx, 1);
@@ -4045,9 +4228,11 @@ window.__CCNA_START_APP__ = function () {
         + '<span class="fc-lbl">' + fcLabels[i] + '</span></div>';
     }).join("");
 
+    var effStatsSrs = getEffectiveSrsConfig();
+    var srsNoteStats = "目前排程：" + effStatsSrs.preset.name + " · 上限 " + effStatsSrs.maxInterval + "d" + (effStatsSrs.examCompressed ? ("（已依考前 " + effStatsSrs.daysLeft + " 天自動壓縮）") : "") + " · 凌晨 04:00 自然日換日";
     var gcHost = document.getElementById("goalCountdownHost");
     gcHost.innerHTML =
-      '<div class="coach-head"><div><div class="coach-title">🏁 考試倒數、今日目標與 7 日預測</div><div class="coach-sub">Apple 圓環每日進度追蹤 ＋ SM-2 未來到期負載預測</div></div>'
+      '<div class="coach-head"><div><div class="coach-title">🏁 考試倒數、今日目標與 7 日預測</div><div class="coach-sub">Apple 圓環每日進度追蹤 ＋ Exam-Aware SRS 未來到期負載預測</div></div>'
       + '<span class="meta-pill ' + (db.examDate ? 'st-new' : 'outline') + '">' + countdownPill + '</span></div>'
       + '<div class="goal-hero">'
       + '<div class="ring-goal-wrap"><svg width="104" height="104" viewBox="0 0 104 104">'
@@ -4059,6 +4244,14 @@ window.__CCNA_START_APP__ = function () {
       + '<div class="goal-inputs-row">'
       + '<div><label class="field-lbl" for="statsExamDateInp" style="margin-bottom:3px;">目標考試日期</label><input type="date" id="statsExamDateInp" value="' + esc(db.examDate || "") + '" /></div>'
       + '<div><label class="field-lbl" for="statsDailyGoalInp" style="margin-bottom:3px;">每日目標 (題)</label><input type="number" id="statsDailyGoalInp" min="5" max="300" step="5" value="' + goal + '" /></div>'
+      + '</div>'
+      + '<div class="srs-stats-preset-wrap">'
+      + '<div class="segmented" id="statsSrsPresetSeg">'
+      + '<button type="button" class="seg-btn' + (effStatsSrs.preset.id === "SPRINT" ? " active" : "") + '" data-srspreset="SPRINT">🔥 衝刺 7d</button>'
+      + '<button type="button" class="seg-btn' + (effStatsSrs.preset.id === "STANDARD" ? " active" : "") + '" data-srspreset="STANDARD">🎯 標準 21d</button>'
+      + '<button type="button" class="seg-btn' + (effStatsSrs.preset.id === "LONG" ? " active" : "") + '" data-srspreset="LONG">🌱 長期 45d</button>'
+      + '</div>'
+      + '<div class="srs-stats-note">' + srsNoteStats + '</div>'
       + '</div></div></div>'
       + '<div class="pace-banner ' + paceCls + '">' + paceTxt + '</div>'
       + '<div class="forecast-box">'
@@ -4084,6 +4277,19 @@ window.__CCNA_START_APP__ = function () {
       saveDB();
       renderStats();
       showToast("每日目標已更新為 " + v + " 題");
+    });
+    document.querySelectorAll("#statsSrsPresetSeg [data-srspreset]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var pid = this.getAttribute("data-srspreset");
+        if (!SRS_PRESETS[pid]) return;
+        db.srsPreset = pid;
+        db.coachUpdatedAt = Date.now();
+        saveDB();
+        syncPrefsUI();
+        renderDock();
+        renderStats();
+        showToast("已切換排程節奏：" + SRS_PRESETS[pid].name + "（上限 " + getEffectiveSrsConfig().maxInterval + "d）");
+      });
     });
     var fcBtn = document.getElementById("fcDrillDueBtn");
     if (fcBtn) fcBtn.addEventListener("click", function () {
@@ -5036,6 +5242,8 @@ window.__CCNA_START_APP__ = function () {
     if (rCoachTs > lCoachTs) {
       if (typeof remote.examDate === "string") db.examDate = remote.examDate;
       if (Number(remote.goalPerDay) >= 5) db.goalPerDay = Number(remote.goalPerDay);
+      if (remote.srsPreset === "SPRINT" || remote.srsPreset === "STANDARD" || remote.srsPreset === "LONG") db.srsPreset = remote.srsPreset;
+      if (typeof remote.srsExamCompress === "boolean") db.srsExamCompress = remote.srsExamCompress;
       if (typeof remote.aiChatUrl === "string" && remote.aiChatUrl.trim()) db.aiChatUrl = remote.aiChatUrl.trim();
       if (typeof remote.aiQuickJump === "boolean") db.aiQuickJump = remote.aiQuickJump;
       if (typeof remote.aiOpenApp === "boolean") db.aiOpenApp = remote.aiOpenApp;
@@ -5130,6 +5338,8 @@ window.__CCNA_START_APP__ = function () {
           db.examHistory = Array.isArray(res.data.examHistory) ? res.data.examHistory : [];
           if (typeof res.data.examDate === "string") db.examDate = res.data.examDate;
           if (Number(res.data.goalPerDay) >= 5) db.goalPerDay = Number(res.data.goalPerDay);
+          if (res.data.srsPreset === "SPRINT" || res.data.srsPreset === "STANDARD" || res.data.srsPreset === "LONG") db.srsPreset = res.data.srsPreset;
+          if (typeof res.data.srsExamCompress === "boolean") db.srsExamCompress = res.data.srsExamCompress;
           if (typeof res.data.aiChatUrl === "string" && res.data.aiChatUrl.trim()) db.aiChatUrl = res.data.aiChatUrl.trim();
           if (typeof res.data.aiQuickJump === "boolean") db.aiQuickJump = res.data.aiQuickJump;
           if (typeof res.data.aiOpenApp === "boolean") db.aiOpenApp = res.data.aiOpenApp;
@@ -5239,7 +5449,7 @@ window.__CCNA_START_APP__ = function () {
       }
       if (obj && typeof obj.progress === "object") {
         if (window.__CCNA_IDB__) window.__CCNA_IDB__.createSnapshot("匯入 JSON 備份前自動備份", db);
-        db.progress = pruneEmptyProgress(obj.progress || {}); db.progressDeleted = obj.progressDeleted || {}; db.history = obj.history || []; db.historyDeleted = obj.historyDeleted || {}; db.daily = obj.daily || {}; db.dailyUndoTs = obj.dailyUndoTs || {}; db.customCards = obj.customCards || []; db.bookmarks = obj.bookmarks || {}; db.bookmarkDeleted = obj.bookmarkDeleted || {}; db.notes = obj.notes || {}; db.noteUpdated = obj.noteUpdated || {}; db.resolvedWrong = obj.resolvedWrong || {}; db.resolvedWrongDeleted = obj.resolvedWrongDeleted || {}; db.examHistory = Array.isArray(obj.examHistory) ? obj.examHistory : []; if (typeof obj.examDate === "string") db.examDate = obj.examDate; if (Number(obj.goalPerDay) >= 5) db.goalPerDay = Number(obj.goalPerDay); if (typeof obj.aiChatUrl === "string" && obj.aiChatUrl.trim()) db.aiChatUrl = obj.aiChatUrl.trim(); if (typeof obj.aiQuickJump === "boolean") db.aiQuickJump = obj.aiQuickJump; if (typeof obj.aiOpenApp === "boolean") db.aiOpenApp = obj.aiOpenApp; db.coachUpdatedAt = Number(obj.coachUpdatedAt) || 0; db.vocab = (obj.vocab && typeof obj.vocab === "object") ? obj.vocab : {}; db.vocabDeleted = (obj.vocabDeleted && typeof obj.vocabDeleted === "object") ? obj.vocabDeleted : {}; db.resetAt = Number(obj.resetAt) || 0;
+        db.progress = pruneEmptyProgress(obj.progress || {}); db.progressDeleted = obj.progressDeleted || {}; db.history = obj.history || []; db.historyDeleted = obj.historyDeleted || {}; db.daily = obj.daily || {}; db.dailyUndoTs = obj.dailyUndoTs || {}; db.customCards = obj.customCards || []; db.bookmarks = obj.bookmarks || {}; db.bookmarkDeleted = obj.bookmarkDeleted || {}; db.notes = obj.notes || {}; db.noteUpdated = obj.noteUpdated || {}; db.resolvedWrong = obj.resolvedWrong || {}; db.resolvedWrongDeleted = obj.resolvedWrongDeleted || {}; db.examHistory = Array.isArray(obj.examHistory) ? obj.examHistory : []; if (typeof obj.examDate === "string") db.examDate = obj.examDate; if (Number(obj.goalPerDay) >= 5) db.goalPerDay = Number(obj.goalPerDay); if (obj.srsPreset === "SPRINT" || obj.srsPreset === "STANDARD" || obj.srsPreset === "LONG") db.srsPreset = obj.srsPreset; if (typeof obj.srsExamCompress === "boolean") db.srsExamCompress = obj.srsExamCompress; if (typeof obj.aiChatUrl === "string" && obj.aiChatUrl.trim()) db.aiChatUrl = obj.aiChatUrl.trim(); if (typeof obj.aiQuickJump === "boolean") db.aiQuickJump = obj.aiQuickJump; if (typeof obj.aiOpenApp === "boolean") db.aiOpenApp = obj.aiOpenApp; db.coachUpdatedAt = Number(obj.coachUpdatedAt) || 0; db.vocab = (obj.vocab && typeof obj.vocab === "object") ? obj.vocab : {}; db.vocabDeleted = (obj.vocabDeleted && typeof obj.vocabDeleted === "object") ? obj.vocabDeleted : {}; db.resetAt = Number(obj.resetAt) || 0;
         saveDB(); renderSidebar(); rebuildQueue(); renderStudy();
         showToast("Backup restored");
         return;
@@ -5468,6 +5678,29 @@ window.__CCNA_START_APP__ = function () {
   document.getElementById("prefAutoBi").addEventListener("click", function () { db.autoBilingual = !db.autoBilingual; showBi = db.autoBilingual; saveDB(); renderStudy(); });
   document.getElementById("prefShufOpts").addEventListener("click", function () { db.shuffleOptions = !db.shuffleOptions; saveDB(); if (currentCard && !isRevealed) currentOptionOrder = buildOptionOrder(currentCard); renderStudy(); });
   document.getElementById("prefShufCards").addEventListener("click", function () { db.shuffleCards = !db.shuffleCards; saveDB(); rebuildQueue(); renderStudy(); });
+  document.querySelectorAll("#prefSrsPresetSeg [data-srspreset]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var pid = this.getAttribute("data-srspreset");
+      if (!SRS_PRESETS[pid]) return;
+      db.srsPreset = pid;
+      db.coachUpdatedAt = Date.now();
+      saveDB();
+      syncPrefsUI();
+      renderDock();
+      if (activeTab === "stats") renderStats();
+      showToast("已切換排程節奏：" + SRS_PRESETS[pid].name + "（上限 " + getEffectiveSrsConfig().maxInterval + "d）");
+    });
+  });
+  var prefExamCompSw = document.getElementById("prefExamCompress");
+  if (prefExamCompSw) prefExamCompSw.addEventListener("click", function () {
+    db.srsExamCompress = !(db.srsExamCompress !== false);
+    db.coachUpdatedAt = Date.now();
+    saveDB();
+    syncPrefsUI();
+    renderDock();
+    if (activeTab === "stats") renderStats();
+    showToast(db.srsExamCompress ? "📅 已開啟考前自動壓縮複習間隔" : "已關閉考前自動壓縮複習間隔");
+  });
   document.querySelectorAll("#prefFontSizeSeg [data-fsize]").forEach(function (b) {
     b.addEventListener("click", function () {
       db.fontSize = this.getAttribute("data-fsize") || "md";
@@ -9210,6 +9443,7 @@ window.__CCNA_START_APP__ = function () {
           var gradTarget = (typeof window.__ccnaGetWrongGradTarget === "function") ? window.__ccnaGetWrongGradTarget() : 3;
           var prev = getCardProg(target.id);
           var nextP = computeSM2(prev, rating);
+          delete nextP.earlyKeep;
           var prevStreak = Number(prev.streakGood) || 0;
           var peekGradMsg = "";
           var peekProgNote = "";
@@ -10706,6 +10940,10 @@ window.__CCNA_START_APP__ = function () {
       moveEl(popSubEl, paneStudy);
       moveEl(qmodeSeg, paneStudy);
       moveEl(document.getElementById("qmodeExplainBox"), paneStudy);
+      moveEl(document.getElementById("srsPresetSubLbl"), paneStudy);
+      moveEl(document.getElementById("prefSrsPresetSeg"), paneStudy);
+      moveEl(document.getElementById("srsPresetExplain"), paneStudy);
+      moveEl(rowOf("prefExamCompress"), paneStudy);
       moveEl(rowOf("prefShufOpts"), paneStudy);
       moveEl(rowOf("prefShufCards"), paneStudy);
       moveEl(rowOf("prefAiQuickJump"), paneStudy);

@@ -237,6 +237,21 @@
             </div>
             <div class="mode-explain-card" id="qmodeExplainBox"></div>
 
+            <div class="pop-sub" id="srsPresetSubLbl" style="margin-top:10px;">複習排程節奏（按鈕天數與最大上限）</div>
+            <div class="segmented" id="prefSrsPresetSeg" style="width:100%;display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:6px;">
+              <button type="button" class="seg-btn" data-srspreset="SPRINT" style="text-align:center;padding:5px 4px;font-size:0.73rem;">🔥 考前衝刺</button>
+              <button type="button" class="seg-btn active" data-srspreset="STANDARD" style="text-align:center;padding:5px 4px;font-size:0.73rem;">🎯 標準備考</button>
+              <button type="button" class="seg-btn" data-srspreset="LONG" style="text-align:center;padding:5px 4px;font-size:0.73rem;">🌱 長期記憶</button>
+            </div>
+            <div class="mode-explain-card srs-explain-card" id="srsPresetExplain"></div>
+            <div class="pop-row">
+              <div>
+                <div class="pop-row-t">📅 依目標考試日壓縮間隔</div>
+                <div class="pop-row-d">在戰情室設好考試日後，自動限制最大複習間隔，確保考前必複習到</div>
+              </div>
+              <button type="button" class="apple-switch on" id="prefExamCompress"></button>
+            </div>
+
             <div class="pop-row">
               <div>
                 <div class="pop-row-t">📖 題解同顯（速讀模式）</div>
@@ -436,21 +451,21 @@
                   <span class="ws-m-head"><span class="ws-dot" style="background:var(--amber-solid);"></span><b>學習中</b></span>
                   <span class="mg-metric-cnt" id="mgCntLrn">0 題</span>
                 </div>
-                <div class="mg-metric-d"><b>短期鞏固：</b>曾按過 Again 或 Hard、間隔仍短，需短期反覆強化。</div>
+                <div class="mg-metric-d"><b>短期鞏固：</b>曾按過 Again 或 Hard，需短期反覆強化（首次答對按 Good 會直接進入複習中）。</div>
               </div>
               <div class="mg-metric-card" data-mg-metric="due">
                 <div class="mg-metric-head">
                   <span class="ws-m-head"><span class="ws-dot" style="background:var(--purple);"></span><b>到期</b></span>
                   <span class="mg-metric-cnt" id="mgCntDue">0 題</span>
                 </div>
-                <div class="mg-metric-d"><b>現應複習：</b>已到 Anki 複習時間；倒數已到的學習中題目也會同時算進到期。</div>
+                <div class="mg-metric-d"><b>現應複習：</b>依自然日（凌晨 04:00 換日）已到複習日期，或倒數已到的學習中題目。</div>
               </div>
               <div class="mg-metric-card" data-mg-metric="mastered">
                 <div class="mg-metric-head">
                   <span class="ws-m-head"><span class="ws-dot" style="background:var(--green-solid);"></span><b>已精熟</b></span>
                   <span class="mg-metric-cnt" id="mgCntMst">0 題</span>
                 </div>
-                <div class="mg-metric-d"><b>&gt;21 天穩固：</b>連續答對、下次複習間隔超過 21 天，已進入長期記憶。</div>
+                <div class="mg-metric-d"><b>穩固記憶：</b>連續答對達標（≥3 次）且達穩固間隔（依所選節奏 7–21 天），已進入長期記憶。</div>
               </div>
             </div>
             <div class="mg-metrics-note">💡 為什麼「學習中 + 到期」可能大於本輪題數？因為「學習中」的題目只要複習倒數已到（例如 1m / 10m），同時也屬於「到期」待複習；下方「進度 X/Y」是本輪刷題位置，「今日 Y/30」則是今天跨全庫的累積作答目標。</div>
@@ -484,10 +499,10 @@
               • <b>速讀模式（題解同顯）：</b>左右同時顯示題目與詳解，適合初學觀念或考前快速瀏覽。
             </div>
             <div class="mg-mini-box">
-              <b>底部 4 顆評分鈕用途：</b><br>
-              • <b style="color:var(--red);">Again 重來</b>：答錯／不會，立刻加入錯題池並縮短間隔。<br>
-              • <b style="color:var(--amber);">Hard 困難</b>：猶豫才對，納入弱點追蹤、較早再次複習。<br>
-              • <b style="color:var(--green);">Good 熟悉</b> / <b style="color:var(--accent);">Easy 秒殺</b>：依 SM-2 拉長複習間隔。按 <b>Z</b> 可復原誤觸！
+              <b>底部 4 顆評分鈕用途（Exam-Aware SRS）：</b><br>
+              • <b style="color:var(--red);">Again 重來</b>：答錯／不會，設為學習中 10m 後重練。<br>
+              • <b style="color:var(--amber);">Hard 困難</b>：<b>縮短間隔</b>留在學習中加強，絕不升級已精熟。<br>
+              • <b style="color:var(--green);">Good 熟悉</b> / <b style="color:var(--accent);">Easy 秒殺</b>：依備考節奏穩健排程（<b>同日提前重刷不膨脹</b>；設定可切換衝刺／標準／長期並連動考試日）。按 <b>Z</b> 可復原！
             </div>
           </div>
           </div></div>
@@ -742,6 +757,7 @@
 
 <!-- FLOATING FROSTED-GLASS ANKI RATING DOCK -->
 <div class="anki-dock hidden" id="ankiDock">
+  <div class="dock-srs-hint" id="dockSrsHint"></div>
   <div class="dock-pill">
     <button type="button" class="dock-nav-btn" id="dockPrevBtn" title="上一題 (←)">‹</button>
     <button type="button" class="dock-undo-btn" id="dockUndoBtn" title="復原上一題評分 (Z)" disabled>↩</button>
