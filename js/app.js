@@ -1613,6 +1613,10 @@ window.__CCNA_START_APP__ = function () {
     var isHub = (activeScope.type === "DAY" && Boolean(REVIEW_HUB_MAP[activeScope.value]));
     var show = Boolean(activeTab === "study" && !examState.active && !isHub && !roundDone && queue.length > 1 && (queueIdx > 0 || ratedCnt > 0));
     rBtn.style.display = show ? "inline-flex" : "none";
+    if (!show) {
+      rBtn.classList.remove("is-armed");
+      rBtn.removeAttribute("data-arm-ts");
+    }
   }
 
   function saveSessionState() {
@@ -5459,11 +5463,16 @@ window.__CCNA_START_APP__ = function () {
   }
 
   function switchTab(name, skipStudy) {
+    var prevTab = activeTab;
     activeTab = name;
     if (typeof hideSelectionBar === "function") hideSelectionBar();
     document.querySelectorAll("[data-tab]").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-tab") === name); });
     document.querySelectorAll(".panel").forEach(function (p) { p.classList.toggle("active", p.id === "tab-" + name); });
     document.getElementById("topBreadcrumb").innerHTML = getBreadcrumbHTML();
+    if (prevTab !== name) {
+      try { window.scrollTo(0, 0); } catch (e) {}
+      if (typeof window.__ccnaExpandMobileHeader === "function") window.__ccnaExpandMobileHeader(false);
+    }
     if (name !== "study") {
       document.getElementById("ankiDock").classList.add("hidden");
       document.body.classList.remove("dock-open");
@@ -8237,10 +8246,44 @@ window.__CCNA_START_APP__ = function () {
   });
   var restartRoundBtn = document.getElementById("restartRoundBtn");
   if (restartRoundBtn) {
+    var restartArmTimer = null;
+    function disarmRestartBtn() {
+      if (restartArmTimer) { clearTimeout(restartArmTimer); restartArmTimer = null; }
+      restartRoundBtn.classList.remove("is-armed");
+      restartRoundBtn.removeAttribute("data-arm-ts");
+    }
     restartRoundBtn.addEventListener("click", function () {
       if (examState.active) return;
+      var ratedCnt = roundStats && roundStats.ratedMap ? Object.keys(roundStats.ratedMap).length : 0;
+      var needsConfirm = (queueIdx >= 3 || ratedCnt >= 3);
+      var armTs = Number(restartRoundBtn.getAttribute("data-arm-ts") || 0);
+      var isArmedNow = restartRoundBtn.classList.contains("is-armed") && (Date.now() - armTs) < 3500;
+      if (needsConfirm && !isArmedNow) {
+        disarmRestartBtn();
+        restartRoundBtn.classList.add("is-armed");
+        restartRoundBtn.setAttribute("data-arm-ts", String(Date.now()));
+        restartArmTimer = setTimeout(disarmRestartBtn, 3500);
+        showToast("⚠️ 確定要從第 1 題重新開始本輪？3 秒內再點一次確認");
+        return;
+      }
+      disarmRestartBtn();
+      var prevOriginTab = (roundStats && roundStats.originTab) || "";
+      var prevWbDrillMeta = (roundStats && roundStats.wbDrillMeta) ? JSON.parse(JSON.stringify(roundStats.wbDrillMeta)) : null;
+      var prevUnseenOrigin = (roundStats && roundStats.unseenOrigin) ? JSON.parse(JSON.stringify(roundStats.unseenOrigin)) : null;
+      lastRatingUndo = null;
+      var dUndo = document.getElementById("dockUndoBtn");
+      if (dUndo) dUndo.disabled = true;
+      var iUndo = document.getElementById("inlineUndoBtn");
+      if (iUndo) iUndo.style.display = "none";
       clearScopeCheckpoint();
+      if (typeof window.__ccnaClearAllDrafts === "function") window.__ccnaClearAllDrafts("study");
       rebuildQueue(false);
+      if (roundStats) {
+        if (prevOriginTab) roundStats.originTab = prevOriginTab;
+        if (prevWbDrillMeta) roundStats.wbDrillMeta = prevWbDrillMeta;
+        if (prevUnseenOrigin) roundStats.unseenOrigin = prevUnseenOrigin;
+      }
+      if (typeof window.__ccnaOnRoundRestart === "function") window.__ccnaOnRoundRestart();
       renderStudy();
       saveSessionState();
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -11500,13 +11543,11 @@ window.__CCNA_START_APP__ = function () {
       });
     }
 
-    var rsbEl = document.getElementById("restartRoundBtn");
-    if (rsbEl) {
-      rsbEl.addEventListener("click", function () {
-        singleCardQuizId = "";
-        if (typeof window.__ccnaClearAllDrafts === "function") window.__ccnaClearAllDrafts("study");
-      }, true);
-    }
+    window.__ccnaOnRoundRestart = function () {
+      singleCardQuizId = "";
+      ensureRoundStatsFields(roundStats);
+      saveRoundExt();
+    };
 
     function restoreResolvedExact(cid, wasRes, prevDel) {
       if (!db.resolvedWrong) db.resolvedWrong = {};
@@ -12540,6 +12581,8 @@ window.__CCNA_START_APP__ = function () {
 
     var wbTypeFilter = "ALL"; // ALL | MULTI | DD | EXHIBIT
     var wbCollapsedGroups = {};
+    var wbRuleExpanded = false;
+    var wbMobFiltersOpen = false;
     var wbResGroupMode = "WEEKDAY"; // WEEKDAY | TOPIC | SEVERITY | RECENT | ALL
     var wbResSelectedGroup = "ALL";
 
@@ -12641,8 +12684,26 @@ window.__CCNA_START_APP__ = function () {
 
         var oldPill = wbBar.querySelector(".wb-grad-rule-pill");
         if (oldPill) oldPill.remove();
+        var statsPillsRow = wbBar.querySelector(".wb-stats-pills");
+        if (statsPillsRow && !document.getElementById("wbRuleToggleBtn")) {
+          var rtBtn = document.createElement("button");
+          rtBtn.type = "button";
+          rtBtn.id = "wbRuleToggleBtn";
+          rtBtn.className = "meta-pill wb-rule-toggle-btn" + (wbRuleExpanded ? " open" : "");
+          rtBtn.setAttribute("aria-expanded", wbRuleExpanded ? "true" : "false");
+          rtBtn.textContent = "🎓 門檻 " + tgt + "次 " + (wbRuleExpanded ? "▴" : "▾");
+          statsPillsRow.appendChild(rtBtn);
+          rtBtn.addEventListener("click", function () {
+            wbRuleExpanded = !wbRuleExpanded;
+            this.classList.toggle("open", wbRuleExpanded);
+            this.setAttribute("aria-expanded", wbRuleExpanded ? "true" : "false");
+            this.textContent = "🎓 門檻 " + getWrongGradTarget() + "次 " + (wbRuleExpanded ? "▴" : "▾");
+            var rp = wbBar.querySelector(".wb-grad-rule-pill");
+            if (rp) rp.classList.toggle("is-open", wbRuleExpanded);
+          });
+        }
         var rPill = document.createElement("div");
-        rPill.className = "wb-grad-rule-pill";
+        rPill.className = "wb-grad-rule-pill" + (wbRuleExpanded ? " is-open" : "");
         rPill.style.width = "100%";
         rPill.innerHTML =
           '<span class="wb-rule-text"><span>🎓</span><span><b>畢業規則：</b>錯題於不同輪次／隔天連續 <b>' + tgt + ' 次</b>按「<b>Good 熟悉</b>」或「<b>Easy 秒殺</b>」即自動畢業（同輪重驗不計入連對）。</span></span>'
@@ -12783,6 +12844,38 @@ window.__CCNA_START_APP__ = function () {
           || (wbShowResolved && wbResSelectedGroup !== "ALL")
         );
         wbResetBtn.style.display = wbHasActiveFlt ? "inline-flex" : "none";
+
+        var activeFilterCnt = (wbFilterWeek !== "ALL" ? 1 : 0)
+          + (wbShowResolved ? 1 : 0)
+          + (wbNearGradOnly ? 1 : 0)
+          + (wbTypeFilter !== "ALL" ? 1 : 0);
+        var mfBtn = document.getElementById("wbMobFilterToggleBtn");
+        if (!mfBtn) {
+          mfBtn = document.createElement("button");
+          mfBtn.type = "button";
+          mfBtn.id = "wbMobFilterToggleBtn";
+          mfBtn.className = "bf-chip wb-mob-filter-btn";
+          toolbarEl.appendChild(mfBtn);
+          mfBtn.addEventListener("click", function () {
+            wbMobFiltersOpen = !wbMobFiltersOpen;
+            var sh = document.getElementById("wbShell");
+            if (sh) sh.classList.toggle("wb-filters-open", wbMobFiltersOpen);
+            this.setAttribute("aria-expanded", wbMobFiltersOpen ? "true" : "false");
+            var cntNow = (wbFilterWeek !== "ALL" ? 1 : 0) + (wbShowResolved ? 1 : 0) + (wbNearGradOnly ? 1 : 0) + (wbTypeFilter !== "ALL" ? 1 : 0);
+            this.classList.toggle("active", wbMobFiltersOpen || cntNow > 0);
+          });
+        }
+        mfBtn.textContent = activeFilterCnt > 0 ? ("🎛 篩選 (" + activeFilterCnt + ")") : "🎛 篩選";
+        mfBtn.setAttribute("aria-expanded", wbMobFiltersOpen ? "true" : "false");
+        mfBtn.classList.toggle("active", wbMobFiltersOpen || activeFilterCnt > 0);
+        if (wbShell) wbShell.classList.toggle("wb-filters-open", wbMobFiltersOpen);
+
+        var wbSrchEl = document.getElementById("wbSearchInput");
+        if (wbSrchEl) {
+          wbSrchEl.placeholder = window.innerWidth <= 640
+            ? "搜尋題號或關鍵字…"
+            : "搜尋錯題題號 (如 Q64 / D31 #1)、週次、關鍵字或筆記…";
+        }
       }
 
       if (toolbarEl && showResBtn) {
@@ -13292,6 +13385,7 @@ window.__CCNA_START_APP__ = function () {
         if (jumpBarEl) {
           if (visibleGroups.length > 1 && !wbShowResolved) {
             jumpBarEl.style.display = "flex";
+            jumpBarEl.classList.toggle("is-few-groups", visibleGroups.length <= 2);
             jumpBarEl.innerHTML = visibleGroups.map(function (vg) {
               var sLbl = compactGrpLabel(vg.label, 18);
               return '<button type="button" class="grp-jump-pill' + (vg.isResGrp ? ' is-resolved' : '') + '" data-wb-gjump="' + vg.gIdx + '" title="' + esc(vg.label) + '">' + esc(sLbl) + ' <span>' + vg.count + '</span></button>';

@@ -2381,6 +2381,7 @@ body.modal-open .mob-top-pill {
     z-index: 50;
     padding-top: env(safe-area-inset-top, 0px);
     background: var(--bg-glass);
+    background: color-mix(in srgb, var(--bg-canvas) 93%, transparent);
     backdrop-filter: blur(28px) saturate(195%);
     -webkit-backdrop-filter: blur(28px) saturate(195%);
     border-bottom: 1px solid var(--hairline);
@@ -2408,6 +2409,7 @@ body.modal-open .mob-top-pill {
   }
   .nav-subbars {
     background: var(--bg-glass);
+    background: color-mix(in srgb, var(--bg-canvas) 93%, transparent);
     backdrop-filter: blur(28px) saturate(195%);
     -webkit-backdrop-filter: blur(28px) saturate(195%);
     border-bottom: 1px solid var(--hairline);
@@ -5902,17 +5904,154 @@ mark.kw-hl {
 .fav-kc-list.is-compact { gap: 6px; }
 .fav-kc-list.is-compact .fav-kc-card { padding: 10px 12px; }
 
+/* Desktop defaults for mobile-only Wrong Book toggles */
+.wb-mob-filter-btn,
+.wb-rule-toggle-btn {
+  display: none;
+}
+
 @media (max-width: 640px) {
+  /* Compact Mobile Wrong Book — Questions visible immediately above the fold */
+  #tab-wrong .hero-head {
+    margin-bottom: 8px !important;
+    gap: 6px !important;
+  }
+  #tab-wrong .hero-head .eyebrow,
+  #tab-wrong .hero-head .hero-sub {
+    display: none !important;
+  }
+  #tab-wrong .hero-h1 {
+    font-size: 1.08rem !important;
+    margin: 0 !important;
+    line-height: 1.25;
+  }
+  #wrongGroupSeg {
+    width: 100%;
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 2px;
+  }
+  #wrongGroupSeg::-webkit-scrollbar { display: none; }
+  #wrongGroupSeg .seg-btn {
+    flex: 1 0 auto;
+    padding: 5px 8px;
+    font-size: 0.72rem;
+    white-space: nowrap;
+  }
+
+  #wbSummaryHost .wb-summary-bar {
+    padding: 9px 10px !important;
+    gap: 7px !important;
+    margin-bottom: 8px !important;
+    border-radius: 14px !important;
+  }
+  #wbSummaryHost .wb-stats-pills {
+    display: flex;
+    flex-wrap: wrap !important;
+    gap: 5px;
+    width: 100%;
+    overflow: visible;
+  }
+  #wbSummaryHost .wb-stats-pills > * {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    font-size: 0.67rem;
+    padding: 3px 7px;
+  }
+  .wb-rule-toggle-btn {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 3px;
+    border: 1px solid var(--border-strong) !important;
+    background: var(--bg-panel) !important;
+    color: var(--text-2) !important;
+    cursor: pointer;
+    font-weight: 650;
+  }
+  .wb-rule-toggle-btn.open {
+    background: var(--accent-soft) !important;
+    border-color: var(--accent-border) !important;
+    color: var(--accent-text) !important;
+  }
+  #wbSummaryHost .wb-grad-rule-pill {
+    display: none;
+  }
+  #wbSummaryHost .wb-grad-rule-pill.is-open {
+    display: flex;
+  }
+  #wbSummaryHost .wb-summary-bar > div:nth-child(2) {
+    width: 100%;
+    gap: 6px !important;
+    align-items: stretch;
+  }
+  #wbSummaryHost .sh-wb-resume-btn {
+    flex: 1 0 100%;
+    min-height: 34px;
+    padding: 6px 10px;
+    font-size: 0.72rem;
+    justify-content: center;
+  }
+  #wbDrillModesBtn,
+  #wbDrillAllBtn {
+    flex: 1 1 0;
+    min-height: 36px;
+    padding: 6px 8px;
+    font-size: 0.74rem;
+    justify-content: center;
+    white-space: nowrap;
+  }
+
   .wb-toolbar.is-sticky {
     position: static;
     flex-direction: row !important;
     flex-wrap: wrap !important;
     align-items: center !important;
-    padding: 7px 8px;
-    gap: 6px;
+    padding: 6px 8px;
+    gap: 5px;
+    margin-bottom: 8px;
+    border-radius: 12px;
   }
-  .wb-toolbar.is-sticky select,
-  .wb-toolbar.is-sticky input[type="search"] {
+  #wbSearchInput {
+    order: 1;
+    flex: 1 1 110px !important;
+    width: auto !important;
+    min-width: 0 !important;
+    height: 34px;
+    padding: 4px 10px !important;
+  }
+  .wb-mob-filter-btn {
+    order: 2;
+    display: inline-flex !important;
+    align-items: center;
+    gap: 4px;
+    flex: 0 0 auto !important;
+    min-height: 34px;
+    padding: 0 9px;
+    font-size: 0.72rem;
+    white-space: nowrap;
+    line-height: 1;
+  }
+  .wb-mob-filter-btn svg {
+    width: 13px;
+    height: 13px;
+    flex-shrink: 0;
+  }
+  #wbViewSeg {
+    order: 3;
+    flex: 0 0 auto;
+    padding: 2px;
+  }
+  #wbViewSeg .seg-btn {
+    padding: 4px 7px;
+    font-size: 0.71rem;
+  }
+  #wbWeekSel { order: 4; width: 100% !important; flex: 1 1 100%; }
+  #wbShowResBtn { order: 5; }
+  #wbNearGradBtn { order: 6; }
+  #wbCountPill { order: 7; }
+  #wbResetFiltersBtn { order: 8; }
+  .wb-toolbar.is-sticky select {
     width: 100% !important;
     flex: 1 1 100%;
     min-width: 0;
@@ -5922,6 +6061,34 @@ mark.kw-hl {
   .wb-toolbar.is-sticky .count-pill-sm {
     width: auto !important;
     flex: 0 1 auto;
+  }
+  #wbShell:not(.wb-filters-open) #wbWeekSel,
+  #wbShell:not(.wb-filters-open) #wbShowResBtn,
+  #wbShell:not(.wb-filters-open) #wbNearGradBtn,
+  #wbShell:not(.wb-filters-open) #wbCountPill,
+  #wbShell:not(.wb-filters-open) #wbSubBar {
+    display: none !important;
+  }
+  #wbGrpJumpBar.is-few-groups {
+    display: none !important;
+  }
+  .wrong-group-card {
+    padding: 10px 10px !important;
+    border-radius: 14px !important;
+  }
+  .wrong-group-card .wg-head {
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .wg-title {
+    font-size: 0.88rem !important;
+    gap: 5px;
+  }
+  .wrong-group-card .wg-head .btn-primary,
+  .wrong-group-card .wg-head .wg-btn-sm {
+    padding: 5px 10px;
+    font-size: 0.72rem;
+    min-height: 30px;
   }
   .wb-sub-bar { gap: 6px; }
   .sub-sel-sm { flex: 1 1 calc(50% - 4px) !important; width: auto !important; min-width: 0; }
